@@ -1,0 +1,2243 @@
+=== SMART SAMPLED CODEBASE ===
+Generated: 2025-01-14 02:13:48
+Total files: 23
+Total tokens: 21,825
+
+Token allocation:
+- entry_points: 88 tokens remaining
+- components: 8,166 tokens remaining
+- lib: 9,339 tokens remaining
+- types: 4,107 tokens remaining
+- remaining: 6,475 tokens remaining
+
+================================================================================
+
+
+=== ./components/StreamingChatWindow.tsx ===
+Category: priority
+Tokens: 4,120
+Original size: 11.29KB
+
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { AIProvider } from '@/types/ai';
+import { format } from 'date-fns';
+import { ToolCall } from '@/types/tools';
+import ToolRenderer from './ToolRenderer';
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: number;
+  toolCalls?: ToolCall[];
+}
+
+interface MessageGroup {
+  date: string;
+  messages: Message[];
+}
+
+interface StreamingChatWindowProps {
+  defaultProvider?: AIProvider;
+  className?: string;
+}
+
+const PROVIDERS = [
+  { id: 'anthropic', name: 'Anthropic (Claude)' },
+  { id: 'openai', name: 'OpenAI (GPT)' },
+  { id: 'gemini', name: 'Google (Gemini)' },
+] as const;
+
+const QUICK_ACTIONS = [
+  { id: 'help', label: 'Help me with...', prompt: 'I need help with ' },
+  { id: 'explain', label: 'Explain...', prompt: 'Can you explain ' },
+  { id: 'write', label: 'Write...', prompt: 'Can you write ' },
+  { id: 'analyze', label: 'Analyze...', prompt: 'Can you analyze ' },
+];
+
+function groupMessagesByDate(messages: Message[]): MessageGroup[] {
+  const groups: { [key: string]: Message[] } = {};
+
+  messages.forEach(message => {
+    const date = format(message.timestamp, 'MMMM d, yyyy');
+    if (!groups[date]) {
+      groups[date] = [];
+    }
+    groups[date].push(message);
+  });
+
+  return Object.entries(groups).map(([date, messages]) => ({
+    date,
+    messages,
+  }));
+}
+
+function formatMessageTime(timestamp: number): string {
+  return format(timestamp, 'h:mm a');
+}
+
+export function StreamingChatWindow({
+  defaultProvider = 'anthropic',
+  className = '',
+}: StreamingChatWindowProps) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentResponse, setCurrentResponse] = useState('');
+  const [selectedProvider, setSelectedProvider] = useState<AIProvider>(defaultProvider);
+  const [error, setError] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [showQuickActions, setShowQuickActions] = useState(false);
+
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, currentResponse]);
+
+  const handleQuickAction = (prompt: string) => {
+    setInput(prev => prev + prompt);
+    setShowQuickActions(false);
+  };
+
+  const handleClearChat = () => {
+    setMessages([]);
+    setCurrentResponse('');
+    setError(null);
+  };
+
+  const handleRetry = async () => {
+    if (messages.length === 0) return;
+
+    const lastUserMessage = messages.findLast(m => m.role === 'user');
+    if (!lastUserMessage) return;
+
+    // Remove the last assistant message if it exists
+    setMessages(prev => {
+      const lastIndex = prev.length - 1;
+      if (lastIndex >= 0 && prev[lastIndex].role === 'assistant') {
+        return prev.slice(0, lastIndex);
+      }
+      return prev;
+    });
+
+    // Retry with the last user message
+    setInput(lastUserMessage.content);
+    await handleSubmit(new Event('submit') as any);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
+
+    // Reset error state
+    setError(null);
+
+    // Add user message with timestamp
+    const userMessage = {
+      role: 'user' as const,
+      content: input,
+      timestamp: Date.now()
+    };
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+    setCurrentResponse('');
+
+    try {
+      console.log('Sending request with provider:', selectedProvider);
+      // Create event source for streaming
+      const response = await fetch('/api/chat/stream', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: input,
+          config: {
+            provider: selectedProvider,
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to get response');
+      }
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+
+      if (!reader) {
+        throw new Error('No reader available');
+      }
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value);
+        const lines = chunk.split('\n');
+
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.slice(5));
+              if (data.error) {
+                throw new Error(data.error);
+              }
+              if (data.token) {
+                setCurrentResponse(prev => prev + data.token);
+              }
+              if (data.done) {
+                // Add assistant message when done
+                setMessages(prev => [
+                  ...prev,
+                  {
+                    role: 'assistant',
+                    content: data.text,
+                    timestamp: Date.now()
+                  }
+                ]);
+                setCurrentResponse('');
+                break;
+              }
+            } catch (e) {
+              console.error('Error parsing SSE data:', e);
+              throw e;
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      setError(error instanceof Error ? error.message : 'An unexpected error occurred');
+      setMessages(prev => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: error instanceof Error ? error.message : 'Sorry, there was an error processing your message.',
+          timestamp: Date.now()
+        }
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className={`flex flex-col h-full ${className}`}>
+      {/* Header with Provider Selector and Actions */}
+      <div className="p-4 border-b bg-gray-50 dark:bg-gray-900">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold">Chat</h2>
+          <div className="flex items-center gap-2">
+            <label htmlFor="provider" className="text-sm font-medium">
+              AI Provider:
+            </label>
+            <select
+              id="provider"
+              value={selectedProvider}
+              onChange={(e) => setSelectedProvider(e.target.value as AIProvider)}
+              className="p-2 border rounded-lg bg-white dark:bg-gray-800"
+              disabled={isLoading}
+            >
+              {PROVIDERS.map((provider) => (
+                <option key={provider.id} value={provider.id}>
+                  {provider.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-2 flex-wrap">
+          <button
+            onClick={() => setShowQuickActions(!showQuickActions)}
+            className="px-3 py-1 text-sm rounded-lg bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 transition-colors"
+          >
+            Quick Actions
+          </button>
+          <button
+            onClick={handleClearChat}
+            className="px-3 py-1 text-sm rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors"
+          >
+            Clear Chat
+          </button>
+          <button
+            onClick={handleRetry}
+            disabled={messages.length === 0 || isLoading}
+            className="px-3 py-1 text-sm rounded-lg bg-green-100 hover:bg-green-200 dark:bg-green-900 dark:hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Retry Last
+          </button>
+        </div>
+
+        {/* Quick Actions Dropdown */}
+        {showQuickActions && (
+          <div className="mt-2 p-2 bg-white dark:bg-gray-800 rounded-lg border grid grid-cols-2 gap-2">
+            {QUICK_ACTIONS.map((action) => (
+              <button
+                key={action.id}
+                onClick={() => handleQuickAction(action.prompt)}
+                className="p-2 text-sm text-left rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-2 p-2 text-sm text-red-600 bg-red-50 dark:bg-red-900/20 rounded">
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {groupMessagesByDate(messages).map((group, groupIndex) => (
+          <div key={groupIndex} className="space-y-4">
+            <div className="sticky top-0 z-10 flex justify-center">
+              <span className="bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full text-sm text-gray-500">
+                {group.date}
+              </span>
+            </div>
+            {group.messages.map((message, messageIndex) => (
+              <div
+                key={messageIndex}
+                className={`flex ${
+                  message.role === 'user' ? 'justify-end' : 'justify-start'
+                }`}
+              >
+                <div className="flex flex-col max-w-[80%] gap-1">
+                  <div
+                    className={`rounded-lg p-4 ${
+                      message.role === 'user'
+                        ? 'bg-blue-500 text-white'
+                        : 'bg-gray-200 dark:bg-gray-700'
+                    }`}
+                  >
+                    {message.content}
+                    {message.toolCalls?.map((toolCall, toolIndex) => (
+                      <div key={toolIndex} className="mt-4">
+                        <ToolRenderer tool={toolCall} />
+                      </div>
+                    ))}
+                  </div>
+                  <span className="text-xs text-gray-500 px-1">
+                    {formatMessageTime(message.timestamp)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+        {currentResponse && (
+          <div className="flex justify-start">
+            <div className="flex flex-col max-w-[80%] gap-1">
+              <div className="rounded-lg p-4 bg-gray-200 dark:bg-gray-700">
+                {currentResponse}
+                <span className="animate-pulse">▊</span>
+              </div>
+              <span className="text-xs text-gray-500 px-1">
+                {formatMessageTime(Date.now())}
+              </span>
+            </div>
+          </div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input Form */}
+      <form onSubmit={handleSubmit} className="p-4 border-t">
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            placeholder="Type your message..."
+            className="flex-1 p-2 border rounded-lg dark:bg-gray-800"
+            disabled={isLoading}
+          />
+          <button
+            type="submit"
+            disabled={isLoading}
+            className={`px-4 py-2 rounded-lg ${
+              isLoading
+                ? 'bg-gray-400'
+                : 'bg-blue-500 hover:bg-blue-600 active:bg-blue-700'
+            } text-white transition-colors`}
+          >
+            {isLoading ? 'Sending...' : 'Send'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+--------------------------------------------------------------------------------
+
+=== ./components/AdvancedChatWindow.tsx ===
+Category: priority
+Tokens: 2,383
+Original size: 6.63KB
+
+"use client";
+
+import React, { useState } from "react";
+import { nanoid } from "nanoid";
+import { Loader2 } from "lucide-react";
+import { type AIProvider } from "@/types/ai";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
+
+interface Message {
+  id: string;
+  content: string;
+  sender: "user" | "ai";
+  type: "text";
+}
+
+interface AdvancedChatWindowProps {
+  initialMessages?: Message[];
+  onSendMessage?: (message: string, provider?: AIProvider) => Promise<string>;
+  className?: string;
+  defaultProvider?: AIProvider;
+}
+
+export default function AdvancedChatWindow({
+  initialMessages = [],
+  onSendMessage,
+  className,
+  defaultProvider = "openai",
+}: AdvancedChatWindowProps) {
+  // State
+  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [inputValue, setInputValue] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState<AIProvider>(defaultProvider);
+  const [isProviderLoading, setIsProviderLoading] = useState(false);
+
+  // Handle message submission
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inputValue.trim()) return;
+
+    console.log('🚀 Submitting message:', inputValue);
+    console.log('📱 Selected provider:', selectedProvider);
+
+    const newMessage: Message = {
+        id: nanoid(),
+      content: inputValue,
+        sender: "user",
+      type: "text",
+    };
+
+    setMessages((prev) => [...prev, newMessage]);
+    setInputValue("");
+
+    try {
+      setIsLoading(true);
+
+      // If onSendMessage prop is provided, use it
+      if (onSendMessage) {
+        console.log('🔄 Using onSendMessage prop');
+        const response = await onSendMessage(inputValue, selectedProvider);
+        const aiMessage: Message = {
+          id: nanoid(),
+          content: response,
+          sender: "ai",
+          type: "text",
+        };
+        setMessages((prev) => [...prev, aiMessage]);
+      } else {
+        // Otherwise, call our API endpoint
+        console.log('🔄 Calling API endpoint directly');
+        const payload = {
+          message: inputValue,
+          config: {
+            provider: selectedProvider,
+          },
+        };
+        console.log('📦 Request payload:', payload);
+
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+
+        console.log('📥 Response status:', response.status);
+        const responseData = await response.json();
+        console.log('📥 Response data:', responseData);
+
+        if (!response.ok) {
+          throw new Error(responseData.error || "Failed to send message");
+        }
+
+        const aiMessage: Message = {
+          id: nanoid(),
+          content: responseData.text,
+          sender: "ai",
+          type: "text",
+        };
+
+        setMessages((prev) => [...prev, aiMessage]);
+      }
+    } catch (error) {
+      console.error("❌ Error sending message:", error);
+      // Add error message to chat
+      const errorMessage: Message = {
+      id: nanoid(),
+        content: error instanceof Error ? error.message : "Failed to send message",
+        sender: "ai",
+        type: "text",
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Add provider options
+  const providers: { value: AIProvider; label: string }[] = [
+    { value: "openai", label: "OpenAI" },
+    { value: "anthropic", label: "Anthropic" },
+    { value: "gemini", label: "Google Gemini" },
+    { value: "perplexity", label: "Perplexity" },
+  ];
+
+  // Handle provider change
+  const handleProviderChange = async (provider: AIProvider) => {
+    setIsProviderLoading(true);
+    try {
+      setSelectedProvider(provider);
+      // You could add additional logic here like fetching provider-specific settings
+    } catch (error) {
+      console.error("Failed to change provider:", error);
+    } finally {
+      setIsProviderLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col space-y-4">
+      <div className="flex items-center space-x-2 px-4 py-2 border-b border-gray-700/30">
+        <Select
+          value={selectedProvider}
+          onValueChange={handleProviderChange}
+          disabled={isProviderLoading}
+        >
+          <SelectTrigger className="w-[180px] bg-transparent border-gray-700/30">
+            <SelectValue placeholder="Select Provider" />
+          </SelectTrigger>
+          <SelectContent>
+            {providers.map((provider) => (
+              <SelectItem
+                key={provider.value}
+                value={provider.value}
+                className="cursor-pointer"
+              >
+                <span>{provider.label}</span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {isProviderLoading && (
+          <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
+        )}
+              </div>
+
+      <div className="flex-1 overflow-y-auto p-4">
+                      {messages.map((message) => (
+          <div
+                          key={message.id}
+            className={`flex ${
+                            message.sender === "user" ? "justify-end" : "justify-start"
+            } mb-4`}
+                        >
+                          <div
+              className={`max-w-[70%] rounded-lg p-3 ${
+                message.sender === "user"
+                  ? "bg-blue-600 text-white"
+                  : "bg-gray-700 text-gray-100"
+              }`}
+            >
+              {message.content}
+                                </div>
+                              </div>
+        ))}
+                          </div>
+
+      <form onSubmit={handleSubmit} className="p-4 border-t border-gray-700/30">
+        <div className="flex space-x-2">
+          <input
+            type="text"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+                          placeholder="Type your message..."
+            className="flex-1 bg-gray-700/30 border border-gray-600/30 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+                            type="submit"
+            disabled={isLoading || !inputValue.trim()}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLoading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              "Send"
+            )}
+          </button>
+        </div>
+      </form>
+      </div>
+  );
+}
+
+
+--------------------------------------------------------------------------------
+
+=== ./lib/services/stream-service.ts ===
+Category: priority
+Tokens: 2,727
+Original size: 7.98KB
+
+import { StreamConfig, StreamChunk, StreamController, AIProvider } from '@/types/ai';
+import { AIServiceError } from './ai-service';
+import { OpenAI } from 'openai';
+
+/**
+ * StreamService handles real-time communication between the client and AI providers
+ * using Server-Sent Events (SSE). It manages streaming responses, connection state,
+ * and provides a unified interface for different provider implementations.
+ *
+ * Educational notes:
+ * 1. We use SSE instead of WebSocket because:
+ *    - It's simpler for one-way server-to-client streaming
+ *    - Built-in reconnection handling
+ *    - Works well with HTTP/2
+ *    - Lower overhead than WebSocket
+ *
+ * 2. The ReadableStream API is used because:
+ *    - It provides backpressure handling
+ *    - Memory-efficient for large streams
+ *    - Native browser support
+ *    - Cancellable streams
+ */
+export class StreamService {
+  private static instance: StreamService;
+  private activeStreams: Map<string, StreamController>;
+  private encoder: TextEncoder;
+  private decoder: TextDecoder;
+
+  private constructor() {
+    console.log('🚀 Initializing StreamService...');
+    this.activeStreams = new Map();
+    this.encoder = new TextEncoder();
+    this.decoder = new TextDecoder();
+    console.log('✅ StreamService initialized');
+  }
+
+  public static getInstance(): StreamService {
+    if (!StreamService.instance) {
+      StreamService.instance = new StreamService();
+    }
+    return StreamService.instance;
+  }
+
+  /**
+   * Creates a new stream for real-time AI responses
+   * @param config - Stream configuration including callbacks
+   * @returns ReadableStream of StreamChunk objects
+   */
+  public createStream(config: StreamConfig): ReadableStream<StreamChunk> {
+    console.log('🌊 Creating new stream with config:', config);
+
+    return new ReadableStream({
+      start: async (controller) => {
+        console.log('▶️ Stream started');
+        config.onStart?.();
+
+        // Create a unique ID for this stream
+        const streamId = crypto.randomUUID();
+        let buffer = '';
+        let isComplete = false;
+
+        // Create stream controller
+        const streamController: StreamController = {
+          start: () => {
+            console.log('▶️ Stream controller started');
+            // Implementation
+          },
+          stop: () => {
+            console.log('⏹️ Stream controller stopped');
+            this.activeStreams.delete(streamId);
+            controller.close();
+            config.onStop?.();
+          },
+          pause: () => {
+            console.log('⏸️ Stream paused');
+            // Implementation
+          },
+          resume: () => {
+            console.log('▶️ Stream resumed');
+            // Implementation
+          },
+          isActive: () => {
+            return this.activeStreams.has(streamId);
+          }
+        };
+
+        this.activeStreams.set(streamId, streamController);
+
+        try {
+          // Handle different provider implementations
+          switch (config.provider) {
+            case 'openai':
+              await this.handleOpenAIStream(controller, config);
+              break;
+            case 'anthropic':
+              await this.handleAnthropicStream(controller, config);
+              break;
+            case 'gemini':
+              await this.handleGeminiStream(controller, config);
+              break;
+            default:
+              throw new AIServiceError(
+                `Streaming not supported for provider ${config.provider}`,
+                config.provider
+              );
+          }
+        } catch (error) {
+          console.error('❌ Stream error:', error);
+          const errorChunk: StreamChunk = {
+            token: '',
+            isComplete: true,
+            metadata: {
+              provider: config.provider,
+              model: config.model,
+              timestamp: Date.now(),
+              error: error instanceof Error ? error.message : 'Unknown error'
+            }
+          };
+          controller.enqueue(errorChunk);
+          config.onError?.(error instanceof Error ? error : new Error('Stream error'));
+        } finally {
+          if (!isComplete) {
+            controller.close();
+            this.activeStreams.delete(streamId);
+            config.onStop?.();
+          }
+        }
+      },
+      cancel: () => {
+        console.log('🚫 Stream cancelled by client');
+        // Cleanup resources
+      }
+    });
+  }
+
+  /**
+   * Handles streaming for OpenAI providers
+   */
+  private async handleOpenAIStream(
+    controller: ReadableStreamDefaultController<StreamChunk>,
+    config: StreamConfig
+  ) {
+    console.log('🔄 Setting up OpenAI stream...');
+
+    try {
+      const openai = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
+        organization: process.env.OPENAI_ORG_ID,
+      });
+
+      const stream = await openai.chat.completions.create({
+        model: config.model || 'gpt-3.5-turbo',
+        messages: [{ role: 'user', content: config.message }],
+        temperature: config.temperature || 0.7,
+        max_tokens: config.maxTokens || 1000,
+        top_p: config.topP || 1,
+        presence_penalty: config.presencePenalty || 0,
+        frequency_penalty: config.frequencyPenalty || 0,
+        stream: true,
+      });
+
+      let accumulatedTokens = '';
+      let tokenCount = 0;
+      const startTime = Date.now();
+
+      for await (const part of stream) {
+        const token = part.choices[0]?.delta?.content || '';
+        accumulatedTokens += token;
+        tokenCount++;
+
+        // Create and enqueue the chunk
+        const chunk = this.createChunk(
+          token,
+          false, // Not complete until we get the final chunk
+          'openai',
+          config.model || 'gpt-3.5-turbo',
+          {
+            tokenCount,
+            elapsedMs: Date.now() - startTime,
+          }
+        );
+
+        controller.enqueue(chunk);
+        config.onToken?.(token);
+      }
+
+      // Send final chunk with complete message
+      const finalChunk = this.createChunk(
+        '', // Empty token for final chunk
+        true, // Mark as complete
+        'openai',
+        config.model || 'gpt-3.5-turbo',
+        {
+          tokenCount,
+          elapsedMs: Date.now() - startTime,
+          completeMessage: accumulatedTokens,
+        }
+      );
+
+      controller.enqueue(finalChunk);
+      config.onComplete?.({
+        message: accumulatedTokens,
+        provider: 'openai',
+        model: config.model || 'gpt-3.5-turbo',
+        metadata: {
+          tokenCount,
+          elapsedMs: Date.now() - startTime,
+        },
+      });
+
+    } catch (error) {
+      console.error('❌ OpenAI stream error:', error);
+      throw error; // Let the parent handle the error
+    }
+  }
+
+  /**
+   * Handles streaming for Anthropic providers
+   */
+  private async handleAnthropicStream(
+    controller: ReadableStreamDefaultController<StreamChunk>,
+    config: StreamConfig
+  ) {
+    console.log('🔄 Setting up Anthropic stream...');
+    // Implementation coming in next step
+  }
+
+  /**
+   * Handles streaming for Google's Gemini providers
+   */
+  private async handleGeminiStream(
+    controller: ReadableStreamDefaultController<StreamChunk>,
+    config: StreamConfig
+  ) {
+    console.log('🔄 Setting up Gemini stream...');
+    // Implementation coming in next step
+  }
+
+  /**
+   * Utility method to create a stream chunk
+   */
+  private createChunk(
+    token: string,
+    isComplete: boolean,
+    provider: AIProvider,
+    model: string,
+    additionalMetadata: Record<string, any> = {}
+  ): StreamChunk {
+    return {
+      token,
+      isComplete,
+      metadata: {
+        provider,
+        model,
+        timestamp: Date.now(),
+        ...additionalMetadata
+      }
+    };
+  }
+
+  /**
+   * Safely encodes a chunk for streaming
+   */
+  private encodeChunk(chunk: StreamChunk): Uint8Array {
+    try {
+      return this.encoder.encode(JSON.stringify(chunk) + '\n');
+    } catch (error) {
+      console.error('❌ Error encoding chunk:', error);
+      return this.encoder.encode(JSON.stringify({
+        token: '',
+        isComplete: true,
+        metadata: {
+          error: 'Failed to encode chunk',
+          timestamp: Date.now()
+        }
+      }) + '\n');
+    }
+  }
+}
+--------------------------------------------------------------------------------
+
+=== ./middleware.ts ===
+Category: priority
+Tokens: 682
+Original size: 1.78KB
+
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+// Security headers following OWASP recommendations
+const securityHeaders = {
+  'X-DNS-Prefetch-Control': 'on',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'origin-when-cross-origin',
+  'X-XSS-Protection': '1; mode=block',
+  // Add CSP in production
+  ...(process.env.NODE_ENV === 'production'
+    ? {
+        'Content-Security-Policy': `
+          default-src 'self';
+          script-src 'self' 'unsafe-eval' 'unsafe-inline';
+          style-src 'self' 'unsafe-inline';
+          img-src 'self' blob: data:;
+          font-src 'self';
+          object-src 'none';
+          base-uri 'self';
+          form-action 'self';
+          frame-ancestors 'none';
+          block-all-mixed-content;
+          upgrade-insecure-requests;
+        `.replace(/\s+/g, ' ').trim(),
+      }
+    : {}),
+};
+
+export async function middleware(request: NextRequest) {
+  // Get the response
+  const response = NextResponse.next();
+
+  // Add security headers
+  Object.entries(securityHeaders).forEach(([key, value]) => {
+    response.headers.set(key, value);
+  });
+
+  return response;
+}
+
+// See "Matching Paths" below to learn more
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico (favicon file)
+     */
+    {
+      source: '/((?!api|_next/static|_next/image|favicon.ico).*)',
+      missing: [
+        { type: 'header', key: 'next-router-prefetch' },
+        { type: 'header', key: 'purpose', value: 'prefetch' },
+      ],
+    },
+  ],
+};
+--------------------------------------------------------------------------------
+
+=== ./README.md ===
+Category: special
+Tokens: 1,025
+Original size: 3.03KB
+
+# AI Chat Platform
+
+A modern, full-featured AI chat platform built with Next.js 14, featuring streaming responses, multiple AI providers, and a beautiful UI.
+
+## Features
+
+- 🤖 Multiple AI Provider Support
+  - Anthropic (Claude)
+  - OpenAI (GPT)
+  - Google (Gemini)
+- 🌊 Streaming Responses
+  - Real-time message streaming
+  - Typing indicators
+  - Error handling
+- 🎨 Modern UI/UX
+  - Responsive design
+  - Dark mode support
+  - Beautiful animations
+- 🛠 Advanced Features
+  - PDF viewing capability
+  - Canvas drawing support
+  - Tool system integration
+- 💼 Business Ready
+  - Landing page
+  - Pricing plans
+  - Testimonials
+  - Demo section
+
+## Tech Stack
+
+- **Framework**: Next.js 14 (App Router)
+- **Styling**: Tailwind CSS
+- **Animations**: Framer Motion
+- **AI Integration**: Various AI Provider SDKs
+- **UI Components**: Custom components with Tailwind
+
+## Getting Started
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/yourusername/ai-chat-platform.git
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Create a `.env.local` file with your API keys:
+   ```env
+   ANTHROPIC_API_KEY=your_key_here
+   OPENAI_API_KEY=your_key_here
+   GOOGLE_API_KEY=your_key_here
+   ```
+
+4. Run the development server:
+   ```bash
+   npm run dev
+   ```
+
+5. Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Project Structure
+
+```
+├── app/
+│   ├── page.tsx           # Landing page
+│   ├── chat/
+│   │   └── page.tsx      # Chat demo page
+│   └── api/              # API routes
+├── components/           # React components
+├── lib/                 # Utility functions
+├── types/               # TypeScript types
+└── public/             # Static assets
+```
+
+## Environment Variables
+
+Required environment variables:
+
+- `ANTHROPIC_API_KEY`: Your Anthropic API key
+- `OPENAI_API_KEY`: Your OpenAI API key
+- `GOOGLE_API_KEY`: Your Google AI API key
+
+Optional environment variables:
+
+- `NEXT_PUBLIC_DEFAULT_PROVIDER`: Default AI provider
+- `NEXT_PUBLIC_MAX_TOKENS`: Maximum tokens per response
+- `NEXT_PUBLIC_TEMPERATURE`: Response temperature
+
+## Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Acknowledgments
+
+- Next.js team for the amazing framework
+- Vercel for the hosting platform
+- AI providers for their powerful APIs
+
+## Development Notes
+
+### Codebase Dump Utility
+We've created a global `dump` command that can be used to create smart, token-aware dumps of any codebase. The script:
+- Intelligently samples code based on importance
+- Maintains token budgets
+- Preserves critical sections like imports and types
+- Keeps a history of recent dumps
+
+The script is stored centrally at:
+- `~/bin/scripts/codebase/concat_codebase.py`
+- `~/bin/scripts/codebase/dump.sh`
+
+Usage: Simply run `dump` in any project directory.
+
+--------------------------------------------------------------------------------
+
+=== ./components/ToolRenderer.tsx ===
+Category: components
+Tokens: 406
+Original size: 1.12KB
+
+'use client';
+
+import dynamic from 'next/dynamic';
+import { ToolCall, PDFViewerTool, CanvasTool } from '@/types/tools';
+import type { PDFViewerProps } from './PDFViewer';
+import type { CanvasProps } from './Canvas';
+
+const PDFViewer = dynamic<PDFViewerProps>(() => import('./PDFViewer'), { ssr: false });
+const Canvas = dynamic<CanvasProps>(() => import('./Canvas'), { ssr: false });
+
+interface ToolRendererProps {
+  tool: ToolCall;
+}
+
+export default function ToolRenderer({ tool }: ToolRendererProps) {
+  switch (tool.tool.name) {
+    case 'viewPDF': {
+      const pdfTool = tool.tool as PDFViewerTool;
+      return (
+        <PDFViewer
+          url={tool.parameters.url}
+          initialPage={tool.parameters.page}
+        />
+      );
+    }
+    case 'canvas': {
+      const canvasTool = tool.tool as CanvasTool;
+      return (
+        <Canvas
+          width={tool.parameters.width}
+          height={tool.parameters.height}
+          operations={tool.parameters.operations}
+        />
+      );
+    }
+    default:
+      return (
+        <div className="text-red-500">
+          Unknown tool type: {tool.tool.name}
+        </div>
+      );
+  }
+}
+--------------------------------------------------------------------------------
+
+=== ./components/ChatHistoryPanel.tsx ===
+Category: components
+Tokens: 1,963
+Original size: 5.30KB
+
+import React, { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { format } from 'date-fns'
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { ChevronDown, X } from 'lucide-react'
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+
+interface ChatSession {
+  id: string
+  date: Date
+  summary: string
+  labels: string[]
+}
+
+interface ChatHistoryPanelProps {
+  isOpen: boolean
+  onClose: () => void
+  chatSessions: ChatSession[]
+}
+
+const labelColors: { [key: string]: string } = {
+  'Witness Testimony': 'bg-blue-500',
+  'Evidence': 'bg-green-500',
+  'Asset Division': 'bg-yellow-500',
+  'Parenting Plan': 'bg-purple-500',
+  'Collaborative Plan': 'bg-pink-500',
+  'Financial Plan': 'bg-indigo-500',
+  'Mental Health': 'bg-red-500',
+  'Journal': 'bg-teal-500',
+}
+
+export function ChatHistoryPanel({ isOpen, onClose, chatSessions }: ChatHistoryPanelProps) {
+  const [expandedSessions, setExpandedSessions] = useState<string[]>([])
+
+  const toggleSession = (id: string) => {
+    setExpandedSessions(prev => 
+      prev.includes(id) ? prev.filter(sessionId => sessionId !== id) : [...prev, id]
+    )
+  }
+
+  const groupedSessions = chatSessions.reduce((acc, session) => {
+    const key = format(session.date, 'MMMM yyyy')
+    if (!acc[key]) {
+      acc[key] = []
+    }
+    acc[key].push(session)
+    return acc
+  }, {} as Record<string, ChatSession[]>)
+
+  return (
+    <motion.div
+      initial={{ x: -300 }}
+      animate={{ x: isOpen ? 0 : -300 }}
+      exit={{ x: -300 }}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      className={cn(
+        "fixed left-0 top-0 h-full w-[300px]",
+        "bg-gradient-to-br from-gray-900/30 to-gray-800/30 backdrop-blur-xl",
+        "border-r border-white/10",
+        "before:content-[''] before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/10 before:to-white/5",
+        "after:content-[''] after:absolute after:inset-0 after:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]",
+        "overflow-hidden z-50"
+      )}
+    >
+      <div className="flex justify-between items-center p-4 border-b border-gray-700/30">
+        <h2 className="text-xl font-bold text-white">Chat History</h2>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          className="text-gray-400 hover:text-white"
+        >
+          <X className="h-5 w-5" />
+        </Button>
+      </div>
+      <ScrollArea className="h-[calc(100%-64px)] p-4">
+        <AnimatePresence>
+          {Object.entries(groupedSessions).map(([month, sessions]) => (
+            <motion.div
+              key={month}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+              className="mb-6"
+            >
+              <h3 className="text-sm font-semibold text-gray-400 mb-2">{month}</h3>
+              {sessions.map((session) => (
+                <motion.div 
+                  key={session.id} 
+                  className="bg-gray-700/40 rounded-lg p-3 mb-2 cursor-pointer hover:bg-gray-600/40 transition-colors"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <div 
+                    className="flex justify-between items-center mb-1"
+                    onClick={() => toggleSession(session.id)}
+                  >
+                    <span className="text-xs text-gray-300">
+                      {format(session.date, 'MMM d')}
+                    </span>
+                    <motion.div
+                      animate={{ rotate: expandedSessions.includes(session.id) ? 180 : 0 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <ChevronDown className="h-4 w-4 text-gray-400" />
+                    </motion.div>
+                  </div>
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    {session.labels.map((label, index) => (
+                      <span 
+                        key={index}
+                        className={`text-xs px-2 py-0.5 rounded-full text-white ${labelColors[label] || 'bg-gray-500'} shadow-md transform hover:scale-105 transition-transform`}
+                        style={{
+                          textShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                          boxShadow: '0 2px 4px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.2)'
+                        }}
+                      >
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                  <AnimatePresence>
+                    {expandedSessions.includes(session.id) && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        <p className="text-sm text-white mt-2">{session.summary}</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              ))}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </ScrollArea>
+    </motion.div>
+  )
+}
+
+
+--------------------------------------------------------------------------------
+
+=== ./components/PDFViewer.tsx ===
+Category: components
+Tokens: 1,167
+Original size: 3.21KB
+
+'use client'
+
+import { useState } from 'react';
+import dynamic from 'next/dynamic';
+
+// Dynamically import react-pdf components
+const Document = dynamic(() => import('react-pdf').then(mod => mod.Document), { ssr: false });
+const Page = dynamic(() => import('react-pdf').then(mod => mod.Page), { ssr: false });
+
+// Import pdfjs directly since we need it for configuration
+import { pdfjs } from 'react-pdf';
+import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
+import 'react-pdf/dist/esm/Page/TextLayer.css';
+
+// Set up the worker for PDF.js
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.js`;
+
+export interface PDFViewerProps {
+  url: string;
+  initialPage?: number;
+}
+
+export default function PDFViewer({ url, initialPage = 1 }: PDFViewerProps) {
+  const [numPages, setNumPages] = useState<number>(0);
+  const [pageNumber, setPageNumber] = useState<number>(initialPage);
+  const [scale, setScale] = useState<number>(1.0);
+  const [error, setError] = useState<Error | null>(null);
+
+  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
+    setNumPages(numPages);
+    setError(null);
+  }
+
+  function onDocumentLoadError(error: Error) {
+    console.error('Error loading PDF:', error);
+    setError(error);
+  }
+
+  return (
+    <div className="flex flex-col items-center w-full max-w-4xl mx-auto p-4 space-y-4">
+      {error ? (
+        <div className="text-red-500">Error loading PDF: {error.message}</div>
+      ) : (
+        <>
+          <div className="flex items-center space-x-4 mb-4">
+            <button
+              onClick={() => setPageNumber(Math.max(1, pageNumber - 1))}
+              disabled={pageNumber <= 1}
+              className="px-4 py-2 bg-gray-200 rounded-md disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <span>
+              Page {pageNumber} of {numPages}
+            </span>
+            <button
+              onClick={() => setPageNumber(Math.min(numPages, pageNumber + 1))}
+              disabled={pageNumber >= numPages}
+              className="px-4 py-2 bg-gray-200 rounded-md disabled:opacity-50"
+            >
+              Next
+            </button>
+            <button
+              onClick={() => setScale(scale - 0.1)}
+              disabled={scale <= 0.5}
+              className="px-4 py-2 bg-gray-200 rounded-md disabled:opacity-50"
+            >
+              Zoom Out
+            </button>
+            <button
+              onClick={() => setScale(scale + 0.1)}
+              disabled={scale >= 2.0}
+              className="px-4 py-2 bg-gray-200 rounded-md disabled:opacity-50"
+            >
+              Zoom In
+            </button>
+          </div>
+          <div className="border rounded-lg p-4 bg-white shadow-lg">
+            <Document
+              file={url}
+              onLoadSuccess={onDocumentLoadSuccess}
+              onLoadError={onDocumentLoadError}
+              loading={<div>Loading PDF...</div>}
+            >
+              <Page
+                pageNumber={pageNumber}
+                scale={scale}
+                loading={<div>Loading page...</div>}
+                error={<div>Error loading page.</div>}
+              />
+            </Document>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+
+--------------------------------------------------------------------------------
+
+=== ./components/Canvas.tsx ===
+Category: components
+Tokens: 763
+Original size: 2.11KB
+
+'use client';
+
+import { useEffect, useRef } from 'react';
+
+export interface CanvasOperation {
+  type: 'draw' | 'text' | 'image';
+  data: DrawData | TextData | ImageData;
+}
+
+interface DrawData {
+  path: Array<{ x: number; y: number }>;
+  color: string;
+  width: number;
+}
+
+interface TextData {
+  text: string;
+  x: number;
+  y: number;
+  font: string;
+  color: string;
+}
+
+interface ImageData {
+  src: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface CanvasProps {
+  width: number;
+  height: number;
+  operations: CanvasOperation[];
+}
+
+export default function Canvas({ width, height, operations }: CanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+
+    // Process each operation
+    operations.forEach(operation => {
+      switch (operation.type) {
+        case 'draw': {
+          const data = operation.data as DrawData;
+          if (data.path.length < 2) return;
+
+          ctx.beginPath();
+          ctx.strokeStyle = data.color;
+          ctx.lineWidth = data.width;
+          ctx.moveTo(data.path[0].x, data.path[0].y);
+
+          for (let i = 1; i < data.path.length; i++) {
+            ctx.lineTo(data.path[i].x, data.path[i].y);
+          }
+
+          ctx.stroke();
+          break;
+        }
+        case 'text': {
+          const data = operation.data as TextData;
+          ctx.font = data.font;
+          ctx.fillStyle = data.color;
+          ctx.fillText(data.text, data.x, data.y);
+          break;
+        }
+        case 'image': {
+          const data = operation.data as ImageData;
+          const img = new Image();
+          img.src = data.src;
+          img.onload = () => {
+            ctx.drawImage(img, data.x, data.y, data.width, data.height);
+          };
+          break;
+        }
+      }
+    });
+  }, [width, height, operations]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={width}
+      height={height}
+      className="border rounded-lg"
+    />
+  );
+}
+--------------------------------------------------------------------------------
+
+=== ./components/PDFDropZone.tsx ===
+Category: components
+Tokens: 517
+Original size: 1.41KB
+
+'use client'
+
+import { useCallback, useState } from 'react'
+import { useDropzone } from 'react-dropzone'
+import { motion } from 'framer-motion'
+
+interface PDFDropZoneProps {
+  onFileAccepted: (file: File) => void
+}
+
+export default function PDFDropZone({ onFileAccepted }: PDFDropZoneProps) {
+  const [isDragActive, setIsDragActive] = useState(false)
+
+  const onDrop = useCallback((acceptedFiles: File[]) => {
+    if (acceptedFiles.length > 0) {
+      onFileAccepted(acceptedFiles[0])
+    }
+  }, [onFileAccepted])
+
+  const { getRootProps, getInputProps } = useDropzone({
+    onDrop,
+    accept: {
+      'application/pdf': ['.pdf']
+    },
+    maxFiles: 1,
+    onDragEnter: () => setIsDragActive(true),
+    onDragLeave: () => setIsDragActive(false)
+  })
+
+  const dropzoneProps = getRootProps()
+
+  return (
+    <div
+      {...dropzoneProps}
+      className={`p-6 border-2 border-dashed rounded-lg text-center cursor-pointer transition-all duration-200 ${
+        isDragActive ? 'border-blue-500 bg-blue-50' : 'border-gray-600 hover:border-blue-500'
+      }`}
+    >
+      <input {...getInputProps()} />
+      <motion.div
+        initial={{ scale: 1 }}
+        animate={{ scale: isDragActive ? 1.05 : 1 }}
+        transition={{ duration: 0.2 }}
+      >
+        <p className="text-lg mb-2">Drop your PDF here, or click to select</p>
+        <p className="text-sm text-gray-500">Only PDF files are accepted</p>
+      </motion.div>
+    </div>
+  )
+}
+
+
+--------------------------------------------------------------------------------
+
+=== ./components/SidebarHistory.tsx ===
+Category: components
+Tokens: 672
+Original size: 1.78KB
+
+'use client'
+
+import React from 'react'
+import { motion } from 'framer-motion'
+import { X } from 'lucide-react'
+import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
+
+interface Message {
+  id: string
+  content: string
+  sender: 'user' | 'ai'
+  type: 'text' | 'pdf'
+  fileName?: string
+}
+
+interface SidebarHistoryProps {
+  messages: Message[]
+  isOpen: boolean
+  onClose: () => void
+  onMessageClick: (message: Message) => void
+}
+
+export function SidebarHistory({ messages, isOpen, onClose, onMessageClick }: SidebarHistoryProps) {
+  return (
+    <motion.div
+      initial={{ x: '100%' }}
+      animate={{ x: isOpen ? 0 : '100%' }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      className="fixed top-0 right-0 w-80 h-full bg-gray-800 shadow-lg z-50"
+    >
+      <div className="flex justify-between items-center p-4 border-b border-gray-700">
+        <h2 className="text-xl font-bold text-white">Chat History</h2>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          className="text-gray-400 hover:text-white"
+        >
+          <X className="h-6 w-6" />
+        </Button>
+      </div>
+      <ScrollArea className="h-[calc(100vh-64px)] p-4">
+        {messages.map((message) => (
+          <div
+            key={message.id}
+            className="mb-4 p-2 rounded cursor-pointer hover:bg-gray-700 transition-colors"
+            onClick={() => onMessageClick(message)}
+          >
+            <p className="text-sm text-gray-300">{message.sender === 'user' ? 'You' : 'AI'}</p>
+            <p className="text-white truncate">
+              {message.type === 'pdf' ? `PDF: ${message.fileName}` : message.content}
+            </p>
+          </div>
+        ))}
+      </ScrollArea>
+    </motion.div>
+  )
+}
+
+
+--------------------------------------------------------------------------------
+
+=== ./components/ResizeHandle.tsx ===
+Category: components
+Tokens: 350
+Original size: 947.00B
+
+'use client'
+
+import { cn } from "@/lib/utils"
+
+interface ResizeHandleProps {
+  position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+  className?: string
+}
+
+export function ResizeHandle({ position, className }: ResizeHandleProps) {
+  const baseClasses = "absolute w-4 h-4"
+  const positionClasses = {
+    'top-left': '-top-2 -left-2',
+    'top-right': '-top-2 -right-2',
+    'bottom-left': '-bottom-2 -left-2',
+    'bottom-right': '-bottom-2 -right-2'
+  }
+
+  return (
+    <div className={cn(baseClasses, positionClasses[position], className)}>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M1 1V5M1 1H5M1 1L5 5M1 15V11M1 15H5M1 15L5 11M15 1H11M15 1V5M15 1L11 5M15 15H11M15 15V11M15 15L11 11"
+          stroke="white"
+          strokeOpacity="0.5"
+          strokeWidth="0.5"
+          strokeDasharray="2 2"
+        />
+      </svg>
+    </div>
+  )
+}
+
+
+--------------------------------------------------------------------------------
+
+=== ./components/ui/scroll-area.tsx ===
+Category: components
+Tokens: 576
+Original size: 1.62KB
+
+"use client"
+
+import * as React from "react"
+import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area"
+
+import { cn } from "@/lib/utils"
+
+const ScrollArea = React.forwardRef<
+  React.ElementRef<typeof ScrollAreaPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root>
+>(({ className, children, ...props }, ref) => (
+  <ScrollAreaPrimitive.Root
+    ref={ref}
+    className={cn("relative overflow-hidden", className)}
+    {...props}
+  >
+    <ScrollAreaPrimitive.Viewport className="h-full w-full rounded-[inherit]">
+      {children}
+    </ScrollAreaPrimitive.Viewport>
+    <ScrollBar />
+    <ScrollAreaPrimitive.Corner />
+  </ScrollAreaPrimitive.Root>
+))
+ScrollArea.displayName = ScrollAreaPrimitive.Root.displayName
+
+const ScrollBar = React.forwardRef<
+  React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
+  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>
+>(({ className, orientation = "vertical", ...props }, ref) => (
+  <ScrollAreaPrimitive.ScrollAreaScrollbar
+    ref={ref}
+    orientation={orientation}
+    className={cn(
+      "flex touch-none select-none transition-colors",
+      orientation === "vertical" &&
+        "h-full w-2.5 border-l border-l-transparent p-[1px]",
+      orientation === "horizontal" &&
+        "h-2.5 flex-col border-t border-t-transparent p-[1px]",
+      className
+    )}
+    {...props}
+  >
+    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full bg-border" />
+  </ScrollAreaPrimitive.ScrollAreaScrollbar>
+))
+ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
+
+export { ScrollArea, ScrollBar }
+
+--------------------------------------------------------------------------------
+
+=== ./components/ui/tooltip.tsx ===
+Category: components
+Tokens: 409
+Original size: 1.13KB
+
+"use client"
+
+import * as React from "react"
+import * as TooltipPrimitive from "@radix-ui/react-tooltip"
+
+import { cn } from "@/lib/utils"
+
+const TooltipProvider = TooltipPrimitive.Provider
+
+const Tooltip = TooltipPrimitive.Root
+
+const TooltipTrigger = TooltipPrimitive.Trigger
+
+const TooltipContent = React.forwardRef<
+  React.ElementRef<typeof TooltipPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
+>(({ className, sideOffset = 4, ...props }, ref) => (
+  <TooltipPrimitive.Content
+    ref={ref}
+    sideOffset={sideOffset}
+    className={cn(
+      "z-50 overflow-hidden rounded-md border bg-popover px-3 py-1.5 text-sm text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+      className
+    )}
+    {...props}
+  />
+))
+TooltipContent.displayName = TooltipPrimitive.Content.displayName
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+
+--------------------------------------------------------------------------------
+
+=== ./components/ui/button.tsx ===
+Category: components
+Tokens: 670
+Original size: 1.86KB
+
+import * as React from "react"
+import { Slot } from "@radix-ui/react-slot"
+import { cva, type VariantProps } from "class-variance-authority"
+
+import { cn } from "@/lib/utils"
+
+const buttonVariants = cva(
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        outline:
+          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost: "hover:bg-accent hover:text-accent-foreground",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-10 px-4 py-2",
+        sm: "h-9 rounded-md px-3",
+        lg: "h-11 rounded-md px-8",
+        icon: "h-10 w-10",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+)
+
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  asChild?: boolean
+}
+
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : "button"
+    return (
+      <Comp
+        className={cn(buttonVariants({ variant, size, className }))}
+        ref={ref}
+        {...props}
+      />
+    )
+  }
+)
+Button.displayName = "Button"
+
+export { Button, buttonVariants }
+
+--------------------------------------------------------------------------------
+
+=== ./components/ui/select.tsx ===
+Category: components
+Tokens: 1,562
+Original size: 4.27KB
+
+"use client"
+
+import * as React from "react"
+import * as SelectPrimitive from "@radix-ui/react-select"
+import { Check, ChevronDown } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+
+const Select = SelectPrimitive.Root
+
+const SelectGroup = SelectPrimitive.Group
+
+const SelectValue = SelectPrimitive.Value
+
+const SelectTrigger = React.forwardRef<
+  React.ElementRef<typeof SelectPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
+>(({ className, children, ...props }, ref) => (
+  <SelectPrimitive.Trigger
+    ref={ref}
+    className={cn(
+      "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+      className
+    )}
+    {...props}
+  >
+    {children}
+    <SelectPrimitive.Icon asChild>
+      <ChevronDown className="h-4 w-4 opacity-50" />
+    </SelectPrimitive.Icon>
+  </SelectPrimitive.Trigger>
+))
+SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
+
+const SelectContent = React.forwardRef<
+  React.ElementRef<typeof SelectPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
+>(({ className, children, position = "popper", ...props }, ref) => (
+  <SelectPrimitive.Portal>
+    <SelectPrimitive.Content
+      ref={ref}
+      className={cn(
+        "relative z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        position === "popper" &&
+          "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+        className
+      )}
+      position={position}
+      {...props}
+    >
+      <SelectPrimitive.Viewport
+        className={cn(
+          "p-1",
+          position === "popper" &&
+            "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
+        )}
+      >
+        {children}
+      </SelectPrimitive.Viewport>
+    </SelectPrimitive.Content>
+  </SelectPrimitive.Portal>
+))
+SelectContent.displayName = SelectPrimitive.Content.displayName
+
+const SelectLabel = React.forwardRef<
+  React.ElementRef<typeof SelectPrimitive.Label>,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
+>(({ className, ...props }, ref) => (
+  <SelectPrimitive.Label
+    ref={ref}
+    className={cn("py-1.5 pl-8 pr-2 text-sm font-semibold", className)}
+    {...props}
+  />
+))
+SelectLabel.displayName = SelectPrimitive.Label.displayName
+
+const SelectItem = React.forwardRef<
+  React.ElementRef<typeof SelectPrimitive.Item>,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
+>(({ className, children, ...props }, ref) => (
+  <SelectPrimitive.Item
+    ref={ref}
+    className={cn(
+      "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      className
+    )}
+    {...props}
+  >
+    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+      <SelectPrimitive.ItemIndicator>
+        <Check className="h-4 w-4" />
+      </SelectPrimitive.ItemIndicator>
+    </span>
+
+    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+  </SelectPrimitive.Item>
+))
+SelectItem.displayName = SelectPrimitive.Item.displayName
+
+const SelectSeparator = React.forwardRef<
+  React.ElementRef<typeof SelectPrimitive.Separator>,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
+>(({ className, ...props }, ref) => (
+  <SelectPrimitive.Separator
+    ref={ref}
+    className={cn("-mx-1 my-1 h-px bg-muted", className)}
+    {...props}
+  />
+))
+SelectSeparator.displayName = SelectPrimitive.Separator.displayName
+
+export {
+  Select,
+  SelectGroup,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+  SelectLabel,
+  SelectItem,
+  SelectSeparator,
+}
+--------------------------------------------------------------------------------
+
+=== ./components/ui/input.tsx ===
+Category: components
+Tokens: 279
+Original size: 791.00B
+
+import * as React from "react"
+
+import { cn } from "@/lib/utils"
+
+const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
+  ({ className, type, ...props }, ref) => {
+    return (
+      <input
+        type={type}
+        className={cn(
+          "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+          className
+        )}
+        ref={ref}
+        {...props}
+      />
+    )
+  }
+)
+Input.displayName = "Input"
+
+export { Input }
+
+--------------------------------------------------------------------------------
+
+=== ./lib/utils.ts ===
+Category: lib
+Tokens: 59
+Original size: 166.00B
+
+import { type ClassValue, clsx } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+
+--------------------------------------------------------------------------------
+
+=== ./lib/utils/vitals.ts ===
+Category: lib
+Tokens: 221
+Original size: 621.00B
+
+import { Metric } from 'web-vitals';
+
+export function reportWebVitals(metric: Metric) {
+  // Log to console in development
+  if (process.env.NODE_ENV === 'development') {
+    console.log(metric);
+  }
+
+  // Send to analytics in production
+  if (process.env.NODE_ENV === 'production') {
+    const body = JSON.stringify(metric);
+    const url = '/api/vitals';
+
+    // Use `navigator.sendBeacon()` if available
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(url, body);
+    } else {
+      // Fallback to fetch
+      fetch(url, {
+        body,
+        method: 'POST',
+        keepalive: true,
+      });
+    }
+  }
+}
+--------------------------------------------------------------------------------
+
+=== ./lib/utils/rate-limiter.ts ===
+Category: lib
+Tokens: 381
+Original size: 1.16KB
+
+import { RateLimiterMemory, RateLimiterRes } from 'rate-limiter-flexible';
+
+// Create a rate limiter instance
+export const rateLimiter = new RateLimiterMemory({
+  points: 10, // Number of points
+  duration: 1, // Per second
+});
+
+// Rate limit by IP
+export async function rateLimit(ip: string) {
+  try {
+    await rateLimiter.consume(ip);
+    return { success: true };
+  } catch (error) {
+    const rateLimiterError = error as RateLimiterRes;
+    return {
+      success: false,
+      error: 'Too many requests. Please try again later.',
+      retryAfter: rateLimiterError.msBeforeNext / 1000
+    };
+  }
+}
+
+// Higher limit for authenticated users (if needed)
+export const authenticatedRateLimiter = new RateLimiterMemory({
+  points: 30, // Higher number of points
+  duration: 1, // Per second
+});
+
+export async function rateLimitAuthenticated(userId: string) {
+  try {
+    await authenticatedRateLimiter.consume(userId);
+    return { success: true };
+  } catch (error) {
+    const rateLimiterError = error as RateLimiterRes;
+    return {
+      success: false,
+      error: 'Too many requests. Please try again later.',
+      retryAfter: rateLimiterError.msBeforeNext / 1000
+    };
+  }
+}
+--------------------------------------------------------------------------------
+
+=== ./types/ai.ts ===
+Category: types
+Tokens: 193
+Original size: 553.00B
+
+import { ToolCall } from './tools';
+
+export type AIProvider = "anthropic" | "openai" | "gemini" | "perplexity";
+
+export interface AIConfig {
+  provider?: AIProvider;
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
+  topP?: number;
+  presencePenalty?: number;
+  frequencyPenalty?: number;
+}
+
+export interface AIResponse {
+  text: string;
+  toolCalls?: ToolCall[];
+  metadata: {
+    usage?: {
+      promptTokens: number;
+      completionTokens: number;
+      totalTokens: number;
+    };
+    latency?: number;
+    timestamp?: number;
+  };
+}
+--------------------------------------------------------------------------------
+
+=== ./types/tools.ts ===
+Category: types
+Tokens: 202
+Original size: 592.00B
+
+export interface Tool {
+  name: string;
+  description: string;
+  parameters: {
+    type: string;
+    properties: Record<string, any>;
+    required: string[];
+  };
+}
+
+export interface PDFViewerTool {
+  name: 'viewPDF';
+  parameters: {
+    url: string;
+    page?: number;
+  };
+}
+
+export interface CanvasTool {
+  name: 'canvas';
+  parameters: {
+    width: number;
+    height: number;
+    operations: Array<{
+      type: string;
+      data: any;
+    }>;
+  };
+}
+
+export type ToolType = PDFViewerTool | CanvasTool;
+
+export interface ToolCall {
+  tool: ToolType;
+  parameters: Record<string, any>;
+}
+--------------------------------------------------------------------------------
+
+=== ./types/external.d.ts ===
+Category: types
+Tokens: 498
+Original size: 1.46KB
+
+declare module '@anthropic-ai/sdk' {
+  export interface AnthropicMessage {
+    role: 'user' | 'assistant';
+    content: string;
+  }
+
+  export interface AnthropicUsage {
+    input_tokens: number;
+    output_tokens: number;
+  }
+
+  export interface AnthropicCompletion {
+    id: string;
+    content: Array<{ text: string }>;
+    model: string;
+    usage?: AnthropicUsage;
+  }
+
+  export interface AnthropicOptions {
+    apiKey: string;
+  }
+
+  export default class Anthropic {
+    constructor(options: AnthropicOptions);
+    messages: {
+      create(params: {
+        model: string;
+        messages: AnthropicMessage[];
+        max_tokens?: number;
+        temperature?: number;
+      }): Promise<AnthropicCompletion>;
+    };
+  }
+}
+
+declare module '@google/generative-ai' {
+  export class GoogleGenerativeAI {
+    constructor(apiKey: string);
+    getGenerativeModel(options: { model: string }): GenerativeModel;
+  }
+
+  export interface GenerativeModel {
+    generateContent(prompt: string): Promise<GenerateContentResult>;
+  }
+
+  export interface GenerateContentResult {
+    response: {
+      text(): string;
+    };
+  }
+}
+
+declare module '@perplexity/sdk' {
+  export interface PerplexityOptions {
+    apiKey: string;
+  }
+
+  export class PerplexityAI {
+    constructor(options: PerplexityOptions);
+    complete(params: {
+      model: string;
+      prompt: string;
+      max_tokens?: number;
+      temperature?: number;
+    }): Promise<{
+      choices: Array<{
+        text: string;
+      }>;
+    }>;
+  }
+}
+--------------------------------------------------------------------------------

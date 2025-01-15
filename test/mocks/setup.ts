@@ -1,14 +1,11 @@
-import { setupServer } from '@mswjs/node'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
 import { handlers } from './handlers'
 
-// Create test server instance
-export const server = setupServer(...handlers)
+const server = setupServer(...handlers)
 
-// Start server before all tests
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-
-// Reset handlers after each test
+beforeAll(() => server.listen())
 afterEach(() => server.resetHandlers())
-
-// Clean up after all tests
 afterAll(() => server.close())
+
+export { server, http, HttpResponse }

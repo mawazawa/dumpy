@@ -105,3 +105,18 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - Next.js team for the amazing framework
 - Vercel for the hosting platform
 - AI providers for their powerful APIs
+
+## Development Notes
+
+### Codebase Dump Utility
+We've created a global `dump` command that can be used to create smart, token-aware dumps of any codebase. The script:
+- Intelligently samples code based on importance
+- Maintains token budgets
+- Preserves critical sections like imports and types
+- Keeps a history of recent dumps
+
+The script is stored centrally at:
+- `~/bin/scripts/codebase/concat_codebase.py`
+- `~/bin/scripts/codebase/dump.sh`
+
+Usage: Simply run `dump` in any project directory.

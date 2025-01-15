@@ -1,639 +1,1147 @@
 # Development Log 📝
 
-## [2024-01-11 16:15] UI Enhancement Status
-- Successfully implemented:
-  1. Increased container size (1000x800)
-  2. Added glass morphism effect
-  3. Enhanced drag behavior
-  4. Improved resize handle
-- Pending resolution:
-  1. Type conflicts between Framer Motion and React
-- Proposed solutions:
-  1. Create a custom styled component using @emotion/styled
-  2. Use a different animation library (react-spring)
-  3. Submit issue to Framer Motion repository
-- Next immediate steps:
-  1. Implement temporary inline styles
-  2. Focus on additional UI improvements
-  3. Document type issues for future resolution
+CURRENT PRIORITIES AS OF 2025 01 13 @ 21:50
 
-## [2024-01-11 16:00] UI Enhancement Challenges
-- Encountered type conflicts between Framer Motion and React props
-- Attempted solutions:
-  1. Separated dropzone and motion components
-  2. Created custom ChatWindowContainer component
-  3. Updated style handling for better type safety
-- Next steps:
-  1. Consider alternative motion component structure
-  2. Explore using styled-components for better type inference
-  3. Implement temporary workaround with type assertions if needed
+## Comprehensive Analysis of Your Codebase and SpecStory
 
-## [2024-01-11 15:45] UI Enhancement Progress
-- Increased default container size (1000x800)
-- Added glass morphism effect with backdrop blur
-- Enhanced drag constraints and animations
-- Improved resize handle with better visual feedback
-- Working on resolving type conflicts with Framer Motion
+### 1. **Repository Structure Overview**
 
-## [2024-01-11 15:30] UI Improvements Planned
-- Container size optimization for chat window
-- Enhanced drag and drop behavior
-- Improved window component responsiveness
+To gain a clear understanding of your project's current state, here's a proposed file tree based on the provided `SpecStory.md` and previous interactions:
 
-## [2024-01-11 15:00] Streaming Implementation Complete
-- Added StreamService with OpenAI integration
-- Implemented SSE endpoint
-- Created streaming type definitions
-- Set up error handling and logging
+```bash
+chat-os-20250111/
+├── app/
+│   ├── components/
+│   │   ├── chat/
+│   │   │   ├── AdvancedChatWindow.tsx
+│   │   │   ├── ChatHeader.tsx
+│   │   │   ├── ChatInput.tsx
+│   │   │   └── ChatMessages.tsx
+│   │   ├── landing/
+│   │   │   ├── Hero.tsx
+│   │   │   ├── Features.tsx
+│   │   │   ├── Pricing.tsx
+│   │   │   ├── CTA.tsx
+│   │   │   └── Footer.tsx
+│   │   └── ui/
+│   │       ├── Button.tsx
+│   │       ├── Input.tsx
+│   │       └── ScrollArea.tsx
+│   ├── pages/
+│   │   ├── _app.tsx
+│   │   ├── _document.tsx
+│   │   └── index.tsx
+│   ├── api/
+│   │   └── chat/
+│   │       └── route.ts
+│   ├── styles/
+│   │   ├── globals.css
+│   │   └── tailwind.css
+│   └── layout.tsx
+├── e2e/
+│   └── SpecStory.md
+├── tests/
+│   ├── mocks/
+│   │   └── handlers.ts
+│   └── __tests__/
+│       └── example.test.tsx
+├── public/
+│   └── mockServiceWorker.js
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── deploy.yml
+├── .husky/
+│   └── pre-commit
+├── .vscode/
+│   ├── settings.json
+│   └── launch.json
+├── docs/
+│   └── architecture.md
+├── .eslintrc.json
+├── .prettierrc.json
+├── .lintstagedrc.json
+├── next-i18next.config.js
+├── next.config.js
+├── package.json
+├── vitest.config.ts
+├── vitest.setup.ts
+└── README.md
+```
 
-## [2024-01-11 14:30] Provider Integration Complete
-- Integrated OpenAI, Anthropic, and Google AI
-- Implemented provider-specific error handling
-- Added usage tracking and performance metrics
+### 2. **Current Project Status**
 
-## [2025-01-11 10:54] Testing Framework Migration and Developer Experience Improvements
-- Successfully migrated from Jest to Vitest
-  1. Installed Vitest and related testing packages
-  2. Created test setup configuration
-  3. Implemented test utilities
-  4. Added comprehensive test scripts
-- Enhanced Developer Experience
-  1. Updated Husky configuration
-  2. Implemented Prettier formatting
-  3. Added commitlint for commit message conventions
-- Next Steps:
-  1. Create sample test cases
-  2. Implement component testing
-  3. Add integration tests
-  4. Set up test coverage reporting
+Based on the `SpecStory.md` and previous conversations, here's the current status of your project:
 
-## [2025-01-11 11:00] World-Class Enhancement Plan
-### Phase 1: Foundation Hardening 🏗️
-- Security Enhancements
-  1. Implement security headers with @next/security
-  2. Add rate limiting for all API routes
-  3. Set up proper error handling and logging
-  4. Implement API key rotation system
-  5. Add input sanitization and validation
+#### **Completed Tasks**
+- **Testing Framework Migration and Developer Experience Improvements**
+  - Migrated from Jest to Vitest.
+  - Installed Vitest and related testing packages.
+  - Created Vitest configuration files.
+  - Implemented test utilities.
+  - Enhanced developer experience with Husky, Prettier, and Commitlint configurations.
 
-- Performance Optimization
-  1. Set up @next/bundle-analyzer
-  2. Implement web-vitals monitoring
-  3. Add performance budgets
-  4. Optimize image loading and processing
-  5. Implement proper code splitting
+- **Visual Regression Testing Implementation**
+  - Configured Playwright for visual comparisons.
+  - Added baseline screenshot generation.
+  - Implemented test cases for core components and responsive layouts.
+  - Masked dynamic elements like timestamps.
 
-- Developer Experience Enhancement
-  1. Set up Storybook for component documentation
-  2. Implement automated dependency updates with Renovate
-  3. Add bundle analysis reporting
-  4. Create comprehensive documentation structure
-  5. Set up automated changelog generation
+- **API Mocking Implementation**
+  - Set up MSW infrastructure.
+  - Created mock handlers for AI providers.
+  - Implemented test server setup.
+  - Added browser API mocks.
 
-### Phase 2: Testing & Quality Assurance 🧪
-- E2E Testing Implementation
-  1. Set up Playwright
-  2. Create critical user journey tests
-  3. Implement visual regression testing
-  4. Add performance testing scenarios
-  5. Set up cross-browser testing
+#### **Ongoing Tasks**
+- **Debugging Test Execution Issues**
+  - Resolving import issues with MSW.
+  - Addressing test execution interruptions.
 
-- Unit & Integration Testing
-  1. Increase unit test coverage to >80%
-  2. Add integration tests for API routes
-  3. Implement contract testing
-  4. Add state management tests
-  5. Create component integration tests
+- **API Mocking Integration**
+  - Finalizing integration of MSW with Vitest.
+  - Adding provider-specific test cases.
+  - Implementing streaming response mocks.
 
-### Phase 3: Architecture & Scalability 🚀
-- Code Organization
-  1. Create shared hooks directory
-  2. Implement error boundaries
-  3. Add loading state management
-  4. Create reusable component library
-  5. Set up proper TypeScript path aliases
+- **CI/CD Integration**
+  - Configuring GitHub Actions workflows.
+  - Setting up cross-browser testing.
+  - Adding visual test reporting.
 
-- State Management & Data Flow
-  1. Implement proper caching strategy
-  2. Add optimistic updates
-  3. Set up proper data fetching patterns
-  4. Implement proper error state handling
-  5. Add proper loading state management
+#### **Blockers**
+- **Test Execution Interruptions**
+- **Verification of MSW Setup in Test Environment**
 
-### Phase 4: Monitoring & Maintenance 📊
-- Performance Monitoring
-  1. Set up error tracking with Sentry
-  2. Implement performance monitoring
-  3. Add user analytics
-  4. Set up automated performance reporting
-  5. Create performance dashboards
+### 3. **Recommendations for Moving Forward**
 
-- Maintenance & Updates
-  1. Set up automated dependency updates
-  2. Implement semantic versioning
-  3. Create proper release strategy
-  4. Set up automated backups
-  5. Implement proper logging strategy
+To elevate your project to a world-class standard and ensure a smooth progression towards deploying the MVP, here’s a structured plan:
 
-### Execution Order & Timeline
-1. Foundation Hardening (Week 1)
-   - Security headers & rate limiting
-   - Performance monitoring setup
-   - Initial developer experience improvements
+#### **Phase 1: Stabilize Testing Infrastructure**
 
-2. Testing Framework (Week 1-2)
-   - E2E testing setup
-   - Unit test coverage increase
-   - Integration test implementation
+1. **Debug Test Execution Issues**
+2. **Finalize API Mocking Integration**
+3. **Complete CI/CD Pipeline Setup**
 
-3. Architecture Improvements (Week 2)
-   - Code organization
-   - State management
-   - Error handling
+#### **Phase 2: Implement Core Features for MVP**
 
-4. Monitoring & Documentation (Week 2-3)
-   - Performance monitoring
-   - Documentation
-   - Maintenance automation
+1. **Complete Landing Page Implementation**
+2. **Enhance Chat Interface**
+3. **Deploy to Production**
+
+#### **Phase 3: Post-MVP Enhancements**
+
+1. **Security Enhancements**
+2. **Performance Optimization**
+3. **Accessibility Improvements**
+
+---
+
+### **Phase 1: Stabilize Testing Infrastructure**
+
+#### **Step 1.1: Debug Test Execution Issues**
+
+**Objective:** Resolve issues preventing tests from executing successfully.
+
+**Actions:**
+
+1. **Check MSW Installation and Import Paths**
+    ```bash
+    # Ensure MSW is installed correctly
+    npm install -D msw@latest
+    ```
+
+2. **Update Test Setup Files for MSW v2**
+    ```typescript
+    // vitest.setup.ts
+    import { beforeAll, afterEach, afterAll } from 'vitest'
+    import { server } from './tests/mocks/server'
+
+    // Establish API mocking before all tests.
+    beforeAll(() => server.listen())
+
+    // Reset any request handlers that are declared as a part of our tests
+    // (i.e. for testing one-time error scenarios)
+    afterEach(() => server.resetHandlers())
+
+    // Clean up after the tests are finished.
+    afterAll(() => server.close())
+    ```
+
+3. **Create Mock Server for Vitest**
+    ```typescript
+    // tests/mocks/server.ts
+    import { setupServer } from 'msw/node'
+    import { handlers } from './handlers'
+
+    // Setup requests interception using the given handlers.
+    export const server = setupServer(...handlers)
+    ```
+
+4. **Verify Import in Test Files**
+    ```typescript
+    // __tests__/example.test.tsx
+    import { render, screen, fireEvent } from '@testing-library/react'
+    import AdvancedChatWindow from '@/components/chat/AdvancedChatWindow'
+    import { server } from '../mocks/server'
+    import { rest } from 'msw'
+
+    // Establish API mocking before all tests.
+    beforeAll(() => server.listen())
+
+    // Reset any request handlers that are declared as a part of our tests
+    afterEach(() => server.resetHandlers())
+
+    // Clean up after the tests are finished.
+    afterAll(() => server.close())
+
+    test('renders AdvancedChatWindow and sends a message', async () => {
+      const mockSendMessage = jest.fn().mockResolvedValue('AI response')
+      render(<AdvancedChatWindow onSendMessage={mockSendMessage} />)
+
+      const input = screen.getByPlaceholderText('Type your message...')
+      fireEvent.change(input, { target: { value: 'Hello AI!' } })
+
+      const sendButton = screen.getByRole('button', { name: /send/i })
+      fireEvent.click(sendButton)
+
+      expect(mockSendMessage).toHaveBeenCalledWith('Hello AI!', undefined)
+    })
+    ```
+
+5. **Run Tests to Verify Fixes**
+    ```bash
+    # Run all tests
+    npm run test
+
+    # Run tests in watch mode
+    npm run test:watch
+    ```
+
+**Outcome:** Successfully execute all tests without interruptions, ensuring MSW is correctly integrated with Vitest.
+
+#### **Step 1.2: Finalize API Mocking Integration**
+
+**Objective:** Ensure all API mocks are correctly set up for comprehensive testing.
+
+**Actions:**
+
+1. **Add Provider-Specific Handlers**
+    ```typescript
+    // tests/mocks/handlers.ts
+    import { rest } from 'msw'
+
+    export const handlers = [
+      rest.post('/api/chat', async (req, res, ctx) => {
+        const { message, config } = await req.json()
+
+        if (config.provider === 'openai') {
+          return res(
+            ctx.status(200),
+            ctx.json({
+              response: `OpenAI response to: ${message}`,
+              provider: 'openai'
+            })
+          )
+        }
+
+        if (config.provider === 'anthropic') {
+          return res(
+            ctx.status(200),
+            ctx.json({
+              response: `Anthropic response to: ${message}`,
+              provider: 'anthropic'
+            })
+          )
+        }
+
+        if (config.provider === 'google') {
+          return res(
+            ctx.status(200),
+            ctx.json({
+              response: `Google AI response to: ${message}`,
+              provider: 'google'
+            })
+          )
+        }
+
+        return res(
+          ctx.status(400),
+          ctx.json({
+            error: 'Invalid AI provider specified'
+          })
+        )
+      })
+    ]
+    ```
+
+2. **Implement Streaming Response Mocks**
+    ```typescript
+    // tests/mocks/handlers.ts
+    import { rest } from 'msw'
+
+    export const handlers = [
+      rest.post('/api/chat', async (req, res, ctx) => {
+        const { message, config } = await req.json()
+
+        // Simulate streaming with delay
+        return res(
+          ctx.status(200),
+          ctx.body(
+            JSON.stringify({
+              response: `Streamed response to: ${message}`,
+              provider: config.provider
+            })
+          ),
+          ctx.delay(500)
+        )
+      })
+    ]
+    ```
+
+3. **Add Test Cases for Provider-Specific Responses**
+    ```typescript
+    // __tests__/chat.test.tsx
+    import { render, screen, fireEvent } from '@testing-library/react'
+    import AdvancedChatWindow from '@/components/chat/AdvancedChatWindow'
+    import { server } from '../mocks/server'
+    import { rest } from 'msw'
+
+    beforeAll(() => server.listen())
+    afterEach(() => server.resetHandlers())
+    afterAll(() => server.close())
+
+    test('handles OpenAI provider response', async () => {
+      render(<AdvancedChatWindow onSendMessage={jest.fn().mockResolvedValue('AI response')} />)
+
+      const input = screen.getByPlaceholderText('Type your message...')
+      fireEvent.change(input, { target: { value: 'Hello OpenAI!' } })
+
+      const sendButton = screen.getByRole('button', { name: /send/i })
+      fireEvent.click(sendButton)
+
+      const response = await screen.findByText(/OpenAI response to: Hello OpenAI!/i)
+      expect(response).toBeInTheDocument()
+    })
+
+    test('handles Anthropic provider response', async () => {
+      render(<AdvancedChatWindow onSendMessage={jest.fn().mockResolvedValue('AI response')} />)
+
+      const input = screen.getByPlaceholderText('Type your message...')
+      fireEvent.change(input, { target: { value: 'Hello Anthropic!' } })
+
+      const sendButton = screen.getByRole('button', { name: /send/i })
+      fireEvent.click(sendButton)
+
+      const response = await screen.findByText(/Anthropic response to: Hello Anthropic!/i)
+      expect(response).toBeInTheDocument()
+    })
+
+    test('handles Google AI provider response', async () => {
+      render(<AdvancedChatWindow onSendMessage={jest.fn().mockResolvedValue('AI response')} />)
+
+      const input = screen.getByPlaceholderText('Type your message...')
+      fireEvent.change(input, { target: { value: 'Hello Google AI!' } })
+
+      const sendButton = screen.getByRole('button', { name: /send/i })
+      fireEvent.click(sendButton)
+
+      const response = await screen.findByText(/Google AI response to: Hello Google AI!/i)
+      expect(response).toBeInTheDocument()
+    })
+    ```
+
+4. **Run Tests to Verify API Mocks**
+    ```bash
+    # Run all tests to ensure provider-specific responses are handled
+    npm run test
+    ```
+
+**Outcome:** All API mocks are correctly integrated, allowing thorough testing of multi-provider responses without relying on actual API calls.
+
+#### **Step 1.3: Complete CI/CD Pipeline Setup**
+
+**Objective:** Automate testing, linting, building, and deployment processes to ensure consistent and reliable releases.
+
+**Actions:**
+
+1. **Configure GitHub Actions for CI**
+    ```yaml
+    # .github/workflows/ci.yml
+    name: CI
+
+    on:
+      push:
+        branches: [ main ]
+      pull_request:
+        branches: [ main ]
+
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+
+        steps:
+          - uses: actions/checkout@v3
+
+          - name: Set up Node.js
+            uses: actions/setup-node@v3
+            with:
+              node-version: '18'
+
+          - name: Install dependencies
+            run: npm install
+
+          - name: Run lint
+            run: npm run lint
+
+          - name: Run tests
+            run: npm run test -- --coverage
+
+          - name: Upload coverage report
+            if: success()
+            uses: actions/upload-artifact@v3
+            with:
+              name: coverage-report
+              path: coverage/
+    ```
+
+2. **Configure GitHub Actions for Deployment**
+    ```yaml
+    # .github/workflows/deploy.yml
+    name: Deploy to Vercel
+
+    on:
+      push:
+        branches: [ main ]
+
+    jobs:
+      deploy:
+        runs-on: ubuntu-latest
+
+        steps:
+          - uses: actions/checkout@v3
+
+          - name: Set up Node.js
+            uses: actions/setup-node@v3
+            with:
+              node-version: '18'
+
+          - name: Install dependencies
+            run: npm install
+
+          - name: Build the project
+            run: npm run build
+
+          - name: Deploy to Vercel
+            env:
+              VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+              VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+              VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+            run: npx vercel --prod --token $VERCEL_TOKEN
+    ```
+
+3. **Add GitHub Secrets for Vercel**
+    - Navigate to your GitHub repository settings.
+    - Under "Secrets and variables" > "Actions," add the following secrets:
+      - `VERCEL_PROJECT_ID`
+      - `VERCEL_ORG_ID`
+      - `VERCEL_TOKEN`
+
+4. **Set Up Cross-Browser Testing and Visual Test Reporting**
+    ```yaml
+    # Update .github/workflows/ci.yml to include Playwright tests
+    name: CI
+
+    on:
+      push:
+        branches: [ main ]
+      pull_request:
+        branches: [ main ]
+
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+
+        steps:
+          - uses: actions/checkout@v3
+
+          - name: Set up Node.js
+            uses: actions/setup-node@v3
+            with:
+              node-version: '18'
+
+          - name: Install dependencies
+            run: npm install
+
+          - name: Run lint
+            run: npm run lint
+
+          - name: Run unit tests
+            run: npm run test -- --coverage
+
+          - name: Run E2E tests with Playwright
+            uses: microsoft/playwright-github-action@v1
+            with:
+              install-deps: true
+              run-tests: npm run test:e2e
+
+          - name: Upload coverage report
+            if: success()
+            uses: actions/upload-artifact@v3
+            with:
+              name: coverage-report
+              path: coverage/
+    ```
+
+5. **Verify CI/CD Configuration**
+    ```bash
+    # Push configuration changes to GitHub to trigger CI/CD
+    git add .github/workflows/ci.yml .github/workflows/deploy.yml
+    git commit -m "chore: set up CI and deployment workflows"
+    git push origin main
+    ```
+
+**Outcome:** Automated workflows are in place to handle testing, linting, building, and deploying your application seamlessly on every push to the `main` branch.
+
+---
+
+### **Phase 2: Implement Core Features for MVP**
+
+#### **Step 2.1: Complete Landing Page Implementation**
+
+**Objective:** Develop a polished and comprehensive landing page to present your AI chat platform effectively.
+
+**Actions:**
+
+1. **Implement Features Section**
+    ```bash
+    # Create Features component
+    touch app/components/landing/Features.tsx
+    ```
+
+    ```typescript
+    // app/components/landing/Features.tsx
+    import { motion } from 'framer-motion'
+    import { CheckCircle } from 'lucide-react'
+
+    export function Features() {
+      const featureList = [
+        { title: 'Multi-Provider AI Integration', description: 'Seamlessly switch between OpenAI, Anthropic, and Google AI.' },
+        { title: 'Real-Time Streaming', description: 'Experience instant responses with our streaming chat interface.' },
+        { title: 'Responsive Design', description: 'Optimized for mobile, tablet, and desktop devices.' },
+        { title: 'Secure and Scalable', description: 'Built with security best practices and scalability in mind.' }
+      ]
+
+      return (
+        <section className="py-20 bg-gray-100">
+          <div className="max-w-5xl mx-auto px-4">
+            <h2 className="text-3xl font-bold text-center mb-12">Features</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {featureList.map((feature, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.2 }}
+                  className="flex items-start"
+                >
+                  <CheckCircle className="w-6 h-6 text-blue-500 mr-4" />
+                  <div>
+                    <h3 className="text-xl font-semibold">{feature.title}</h3>
+                    <p className="text-gray-600">{feature.description}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    export default Features
+    ```
+
+2. **Implement Pricing Section**
+    ```bash
+    # Create Pricing component
+    touch app/components/landing/Pricing.tsx
+    ```
+
+    ```typescript
+    // app/components/landing/Pricing.tsx
+    import { motion } from 'framer-motion'
+
+    interface PricingPlan {
+      name: string
+      price: string
+      features: string[]
+    }
+
+    export function Pricing() {
+      const plans: PricingPlan[] = [
+        {
+          name: 'Free',
+          price: '$0/month',
+          features: ['Basic AI Access', 'Limited Messages', 'Community Support']
+        },
+        {
+          name: 'Pro',
+          price: '$29/month',
+          features: ['Unlimited AI Access', 'Priority Support', 'Advanced Analytics']
+        },
+        {
+          name: 'Enterprise',
+          price: 'Contact Us',
+          features: ['Custom Integrations', 'Dedicated Support', 'Scalable Solutions']
+        }
+      ]
+
+      return (
+        <section className="py-20 bg-white">
+          <div className="max-w-5xl mx-auto px-4">
+            <h2 className="text-3xl font-bold text-center mb-12">Pricing</h2>
+            <div className="flex flex-col md:flex-row justify-center gap-8">
+              {plans.map((plan, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.2 }}
+                  className="border rounded-lg shadow-lg p-6 w-full md:w-1/3"
+                >
+                  <h3 className="text-2xl font-semibold mb-4">{plan.name}</h3>
+                  <p className="text-4xl font-bold mb-6">{plan.price}</p>
+                  <ul className="mb-6">
+                    {plan.features.map((feature, idx) => (
+                      <li key={idx} className="flex items-center mb-2">
+                        <span className="w-5 h-5 text-green-500 mr-2">&#10003;</span>
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                  <button className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
+                    Get Started
+                  </button>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    export default Pricing
+    ```
+
+3. **Implement Footer Component**
+    ```bash
+    # Create Footer component
+    touch app/components/landing/Footer.tsx
+    ```
+
+    ```typescript
+    // app/components/landing/Footer.tsx
+    import Link from 'next/link'
+
+    export function Footer() {
+      return (
+        <footer className="py-8 bg-gray-800">
+          <div className="max-w-5xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
+            <p className="text-white">&copy; {new Date().getFullYear()} Chat OS. All rights reserved.</p>
+            <div className="flex space-x-4 mt-4 md:mt-0">
+              <Link href="/terms" className="text-gray-400 hover:text-white">Terms of Service</Link>
+              <Link href="/privacy" className="text-gray-400 hover:text-white">Privacy Policy</Link>
+              <Link href="/contact" className="text-gray-400 hover:text-white">Contact</Link>
+            </div>
+          </div>
+        </footer>
+      )
+    }
+
+    export default Footer
+    ```
+
+4. **Implement Navigation Header**
+    ```bash
+    # Create Navigation component
+    touch app/components/Navigation.tsx
+    ```
+
+    ```typescript
+    // app/components/Navigation.tsx
+    import Link from 'next/link'
+    import { useState } from 'react'
+
+    export function Navigation() {
+      const [isOpen, setIsOpen] = useState(false)
+
+      return (
+        <nav className="bg-gray-900">
+          <div className="max-w-5xl mx-auto px-4">
+            <div className="flex items-center justify-between h-16">
+              <div className="flex-shrink-0">
+                <Link href="/">
+                  <h1 className="text-white text-2xl font-bold">Chat OS</h1>
+                </Link>
+              </div>
+              <div className="hidden md:flex space-x-4">
+                <Link href="/features" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Features</Link>
+                <Link href="/pricing" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Pricing</Link>
+                <Link href="/chat" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Chat</Link>
+              </div>
+              <div className="md:hidden">
+                <button onClick={() => setIsOpen(!isOpen)} className="text-gray-300 hover:text-white focus:outline-none">
+                  {isOpen ? '✖' : '☰'}
+                </button>
+              </div>
+            </div>
+          </div>
+          {isOpen && (
+            <div className="md:hidden">
+              <Link href="/features" className="block text-gray-300 hover:text-white px-3 py-2 rounded-md text-base font-medium">Features</Link>
+              <Link href="/pricing" className="block text-gray-300 hover:text-white px-3 py-2 rounded-md text-base font-medium">Pricing</Link>
+              <Link href="/chat" className="block text-gray-300 hover:text-white px-3 py-2 rounded-md text-base font-medium">Chat</Link>
+            </div>
+          )}
+        </nav>
+      )
+    }
+
+    export default Navigation
+    ```
+
+5. **Integrate Landing Page Components into `index.tsx`**
+    ```typescript
+    // app/page.tsx
+    import Hero from '@/components/landing/Hero'
+    import Features from '@/components/landing/Features'
+    import Pricing from '@/components/landing/Pricing'
+    import Footer from '@/components/landing/Footer'
+    import Navigation from '@/components/Navigation'
+
+    export default function Home() {
+      return (
+        <div>
+          <Navigation />
+          <Hero />
+          <Features />
+          <Pricing />
+          <Footer />
+        </div>
+      )
+    }
+    ```
+
+6. **Add Tailwind CSS Classes for Styling**
+    Ensure that `tailwind.css` is properly set up and imported in `globals.css`. Verify your `tailwind.config.js` includes necessary configurations for the new components.
+
+    ```bash
+    # Verify tailwind.css is imported
+    cat > app/styles/tailwind.css << 'EOL'
+    @tailwind base;
+    @tailwind components;
+    @tailwind utilities;
+    EOL
+    ```
+
+    ```typescript
+    // app/styles/globals.css
+    import './tailwind.css'
+    ```
+
+7. **Run Development Server to Verify Landing Page**
+    ```bash
+    # Start development server
+    npm run dev
+    ```
+
+**Outcome:** A fully functional and aesthetically pleasing landing page with Features, Pricing, Navigation, and Footer sections, enhancing the user experience and providing essential information about your AI chat platform.
+
+---
+
+#### **Step 2.2: Enhance Chat Interface**
+
+**Objective:** Improve the chat interface for better user interaction and experience.
+
+**Actions:**
+
+1. **Integrate Live Chat Demo**
+    ```typescript
+    // app/components/chat/AdvancedChatWindow.tsx
+    'use client'
+
+    import ChatHeader from './ChatHeader'
+    import ChatMessages from './ChatMessages'
+    import ChatInput from './ChatInput'
+    import { useState } from 'react'
+
+    interface IMessage {
+      id: string
+      content: string
+      sender: 'user' | 'ai'
+      type: 'text' | 'file' | 'poll'
+      fileName?: string
+      pollOptions?: string[]
+      pollResults?: number[]
+    }
+
+    export default function AdvancedChatWindow() {
+      const [messages, setMessages] = useState<IMessage[]>([])
+
+      const handleSendMessage = async (message: string) => {
+        const newMessage: IMessage = {
+          id: Date.now().toString(),
+          content: message,
+          sender: 'user',
+          type: 'text'
+        }
+        setMessages(prev => [...prev, newMessage])
+
+        try {
+          const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ message, config: { provider: 'openai' } })
+          })
+
+          if (!response.ok) {
+            throw new Error('Network response was not ok')
+          }
+
+          const data = await response.json()
+          const aiMessage: IMessage = {
+            id: Date.now().toString(),
+            content: data.response,
+            sender: 'ai',
+            type: 'text'
+          }
+          setMessages(prev => [...prev, aiMessage])
+        } catch (error) {
+          console.error('Error sending message:', error)
+          const errorMessage: IMessage = {
+            id: Date.now().toString(),
+            content: 'Sorry, something went wrong.',
+            sender: 'ai',
+            type: 'text'
+          }
+          setMessages(prev => [...prev, errorMessage])
+        }
+      }
+
+      return (
+        <div className="flex flex-col h-full">
+          <ChatHeader />
+          <ChatMessages messages={messages} />
+          <ChatInput onSendMessage={handleSendMessage} />
+        </div>
+      )
+    }
+    ```
+
+2. **Improve User Feedback and Loading States**
+    ```typescript
+    // app/components/chat/ChatInput.tsx
+    import { useState } from 'react'
+    import { Button } from '@/components/ui/Button'
+    import { Send } from 'lucide-react'
+
+    interface ChatInputProps {
+      onSendMessage: (message: string) => Promise<void>
+    }
+
+    export default function ChatInput({ onSendMessage }: ChatInputProps) {
+      const [message, setMessage] = useState('')
+      const [isSending, setIsSending] = useState(false)
+
+      const handleSend = async () => {
+        if (message.trim()) {
+          setIsSending(true)
+          await onSendMessage(message)
+          setMessage('')
+          setIsSending(false)
+        }
+      }
+
+      return (
+        <div className="flex items-center p-4 bg-gray-900">
+          <input
+            type="text"
+            placeholder="Type your message..."
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            className="flex-grow px-4 py-2 rounded-md focus:outline-none text-gray-800"
+            disabled={isSending}
+          />
+          <Button onClick={handleSend} disabled={isSending} className="ml-4">
+            {isSending ? 'Sending...' : <Send className="w-5 h-5" />}
+          </Button>
+        </div>
+      )
+    }
+    ```
+
+3. **Enhance Chat Messages Display**
+    ```typescript
+    // app/components/chat/ChatMessages.tsx
+    import { ScrollArea } from '@/components/ui/ScrollArea'
+
+    interface IMessage {
+      id: string
+      content: string
+      sender: 'user' | 'ai'
+      type: 'text' | 'file' | 'poll'
+      fileName?: string
+      pollOptions?: string[]
+      pollResults?: number[]
+    }
+
+    interface ChatMessagesProps {
+      messages: IMessage[]
+    }
+
+    export default function ChatMessages({ messages }: ChatMessagesProps) {
+      return (
+        <ScrollArea className="flex-grow p-4 bg-gray-800">
+          {messages.map((msg) => (
+            <div key={msg.id} className={`mb-4 flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-xs p-2 rounded-lg ${msg.sender === 'user' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-white'}`}>
+                {msg.content}
+              </div>
+            </div>
+          ))}
+        </ScrollArea>
+      )
+    }
+    ```
+
+4. **Verify Enhanced Chat Interface**
+    ```bash
+    # Start development server to test chat enhancements
+    npm run dev
+    ```
+
+**Outcome:** An improved chat interface with better user feedback, loading states, and a refined message display, enhancing the overall user experience.
+
+---
+
+#### **Step 2.3: Deploy to Production**
+
+**Objective:** Deploy the current state of the application to production, making the MVP accessible to users.
+
+**Actions:**
+
+1. **Ensure Environment Variables are Set**
+    - Create a `.env.production` file with necessary API keys and configurations.
+    ```bash
+    # Create .env.production
+    touch .env.production
+    ```
+
+    ```env
+    # .env.production
+    NEXT_PUBLIC_OPENAI_API_KEY=your_openai_api_key
+    NEXT_PUBLIC_ANTHROPIC_API_KEY=your_anthropic_api_key
+    NEXT_PUBLIC_GOOGLE_API_KEY=your_google_api_key
+    ```
+
+2. **Build the Application**
+    ```bash
+    # Build the project for production
+    npm run build
+    ```
+
+3. **Deploy to Vercel**
+    ```bash
+    # Deploy using Vercel CLI
+    vercel --prod
+    ```
+
+    *If not already authenticated:*
+    ```bash
+    # Log in to Vercel
+    vercel login
+    ```
+
+4. **Verify Deployment**
+    - Visit the deployed URL provided by Vercel.
+    - Test all functionalities to ensure they work as expected in the production environment.
+
+5. **Set Up Monitoring and Analytics**
+    ```bash
+    # Install Vercel Analytics if not already installed
+    npm install @vercel/analytics
+    ```
+
+    ```typescript
+    // app/layout.tsx
+    import { Analytics } from '@vercel/analytics/react'
+
+    export default function RootLayout({
+      children,
+    }: {
+      children: React.ReactNode
+    }) {
+      return (
+        <html lang="en">
+          <body>
+            {children}
+            <Analytics />
+          </body>
+        </html>
+      )
+    }
+    ```
+
+**Outcome:** Your application is live on production, accessible to users. Monitoring and analytics are in place to track performance and user interactions.
+
+---
+
+### 4. **Leveraging SpecStory for Enhanced Collaboration**
+
+**Understanding SpecStory:**
+SpecStory appears to be an extension or tool that provides the assistant with access to its own conversation history, enabling more informed and context-aware responses. By having a comprehensive log of interactions, SpecStory ensures continuity and enhances the assistant's ability to provide relevant assistance.
+
+**Best Practices for Prompting with SpecStory:**
+
+1. **Reference Specific Sections:**
+   - When seeking assistance, reference specific sections or entries in `SpecStory.md` to provide context.
+   - Example: "Based on the 'API Mocking Implementation' section in SpecStory.md, how can we resolve the current import issues?"
+
+2. **Maintain Clear and Structured Communication:**
+   - Structure your queries to align with the existing documentation and project structure.
+   - Example: "As outlined in the 'World-Class Enhancement Plan' Phase 1, what steps should we prioritize next?"
+
+3. **Utilize Historical Data for Decision Making:**
+   - Leverage past decisions and implementations logged in SpecStory to inform current tasks.
+   - Example: "Considering our previous setup of Vitest and MSW, what improvements can we implement to optimize our testing pipeline?"
+
+4. **Ask for Summaries or Overviews:**
+   - Request summaries of specific phases or milestones to ensure clarity.
+   - Example: "Can you provide an overview of the completed tasks in the 'Testing Framework Migration' phase from SpecStory.md?"
+
+5. **Collaborate on WBS Updates:**
+   - Use SpecStory to track progress and update WBS.md accordingly.
+   - Example: "Based on our latest changes, how should we update the 'CI/CD Integration' section in WBS.md?"
+
+**Outcome:** By effectively utilizing SpecStory, you ensure that the assistant has full visibility of the project's history and current state, enabling more accurate, relevant, and efficient support.
+
+---
+
+### 5. **Final Recommendations**
+
+To transition your project smoothly from the current state to a world-class MVP, follow this structured approach:
+
+1. **Stabilize Testing Infrastructure:**
+   - Resolve MSW and Vitest integration issues.
+   - Finalize API mocking and ensure comprehensive test coverage.
+
+2. **Finalize CI/CD Pipelines:**
+   - Ensure automated testing and deployment workflows are reliable.
+   - Monitor CI/CD runs for any failures and address them promptly.
+
+3. **Enhance Core Features:**
+   - Complete the landing page with all necessary sections.
+   - Refine the chat interface for optimal user experience.
+
+4. **Deploy to Production:**
+   - Ensure all environment variables and configurations are correctly set.
+   - Verify the deployment and perform necessary post-deployment checks.
+
+5. **Utilize SpecStory Effectively:**
+   - Maintain detailed logs and references in SpecStory.md.
+   - Use SpecStory to inform decision-making and track progress.
+
+6. **Plan Post-MVP Enhancements:**
+   - Begin Phase 1 of your World-Class Enhancement Plan focusing on security and performance.
+   - Continuously iterate based on user feedback and analytics data.
+
+By adhering to this plan, your project will not only achieve its MVP goals but also lay a strong foundation for future scalability, security, and user satisfaction.
+
+## Completed Enhancements
+
+### Global Codebase Dump Utility (2025-01-14)
+Created a universal codebase sampling utility that benefits all projects:
+- **Problem**: Needed a way to create smart, token-aware dumps of codebases for AI context
+- **Solution**: Created a global `dump` command that works across all projects
+- **Implementation**:
+  - Smart sampling with token budgets
+  - Preservation of critical code sections
+  - Centralized scripts in `~/bin/scripts/codebase/`
+  - Global accessibility via `/usr/local/bin/dump`
+- **Impact**: Improved development workflow for all future projects requiring codebase analysis
+
+## Current State Analysis and Action Plan (2025-01-14)
+
+### Diagnosis
+After careful analysis, we've identified several areas requiring immediate attention:
+
+1. **Testing Coverage Gaps**
+   - Basic unit tests only cover rendering
+   - Missing integration tests for AI providers
+   - Incomplete error scenario coverage
+   - Limited visual regression testing
+
+2. **Type Safety and Error Handling**
+   - Loose TypeScript configurations
+   - Insufficient error boundaries
+   - Limited error logging
+   - Missing input validation
+
+3. **Performance and Security**
+   - No code splitting strategy
+   - Missing performance monitoring
+   - Incomplete security measures
+   - Rate limiting not implemented
+
+### Action Plan
+
+#### Phase 1: Foundation Strengthening (Current Sprint)
+
+1. **Testing Infrastructure Enhancement**
+   - Implement comprehensive MSW mocks for all AI providers
+   - Add component-level visual regression tests
+   - Expand unit test coverage for chat components
+   - Add integration tests for AI provider interactions
+
+2. **Error Handling and Logging**
+   - Implement global error boundary
+   - Add component-level error boundaries
+   - Set up structured logging system
+   - Add error tracking and monitoring
+
+3. **Type Safety and Validation**
+   - Strengthen TypeScript configurations
+   - Add comprehensive type definitions
+   - Implement input validation
+   - Add request/response schemas
+
+#### Phase 2: Performance and Security (Next Sprint)
+
+1. **Performance Optimization**
+   - Implement code splitting strategy
+   - Add performance monitoring
+   - Optimize bundle size
+   - Add loading states and suspense boundaries
+
+2. **Security Hardening**
+   - Implement rate limiting
+   - Add security headers
+   - Set up CORS properly
+   - Add input sanitization
+
+### Implementation Priority
+
+1. Error Handling (Critical)
+2. Testing Coverage (High)
+3. Type Safety (High)
+4. Performance (Medium)
+5. Security (Medium)
 
 ### Success Metrics
-- Security
-  ✓ OWASP Top 10 compliance
-  ✓ Security headers score > 90%
-  ✓ No critical vulnerabilities
 
-- Performance
-  ✓ Lighthouse score > 95
-  ✓ Core Web Vitals all green
-  ✓ Bundle size optimized
-
-- Quality
-  ✓ Test coverage > 80%
-  ✓ E2E test coverage of critical paths
-  ✓ Zero known bugs
-
-- Developer Experience
-  ✓ Comprehensive documentation
-  ✓ Automated workflows
-  ✓ Clean code metrics
-
-### Current Priority Tasks
-1. 🔒 Security Headers Implementation
-2. 🧪 E2E Testing Setup
-3. 📊 Performance Monitoring
-4. 📚 Documentation Structure
-
-# Work Breakdown Structure (WBS) - Advanced Multi-Provider Chat Application
-
-## 1.0 Project Foundation 🎯
-### 1.1 Development Environment
-- [x] 1.1.1 Next.js Application Setup
-- [x] 1.1.2 Environment Configuration
-- [x] 1.1.3 Dependencies Installation
-- [ ] 1.1.4 Development Tools Setup
-  - [ ] ESLint & Prettier Configuration
-  - [ ] Husky Pre-commit Hooks
-  - [ ] VSCode Workspace Settings
-  - [ ] Debug Configuration
-
-### 1.2 Core Type System
-- [x] 1.2.1 Base Type Definitions
-  - [x] Provider Types
-  - [x] Message Types
-  - [x] Configuration Types
-- [x] 1.2.2 External Package Types
-  - [x] OpenAI Types
-  - [x] Anthropic Types
-  - [x] Google AI Types
-- [ ] 1.2.3 Validation Layer
-  - [ ] Zod Schema Definitions
-  - [ ] Runtime Type Checking
-  - [ ] Type Guards
-
-## 2.0 Provider Integration 🤖
-### 2.1 Core Provider Setup
-- [x] 2.1.1 Provider Service Architecture
-  - [x] Singleton Pattern Implementation
-  - [x] Factory Pattern Setup
-  - [x] Error Handling System
-- [x] 2.1.2 Base Provider Integration
-  - [x] OpenAI Implementation
-  - [x] Anthropic Implementation
-  - [x] Google Gemini Implementation
-
-### 2.2 Advanced Provider Features
-- [ ] 2.2.1 Provider Management
-  - [ ] Provider Switching Logic
-  - [ ] Model Selection System
-  - [ ] Parameter Controls
-- [ ] 2.2.2 Rate Limiting
-  - [ ] Per-Provider Limits
-  - [ ] Global Rate Limiting
-  - [ ] Queue Management
-- [ ] 2.2.3 Additional Providers
-  - [ ] Perplexity Integration
-  - [ ] Groq Integration
-  - [ ] Meta Llama Integration
-
-## 3.0 Real-time Communication 📡
-### 3.1 Streaming Infrastructure
-- [ ] 3.1.1 Server-Sent Events (SSE)
-  - [ ] SSE Controller Setup
-  - [ ] Stream Management
-  - [ ] Connection Handling
-- [ ] 3.1.2 Client Integration
-  - [ ] Stream Subscription System
-  - [ ] Event Handling
-  - [ ] Reconnection Logic
-
-### 3.2 Real-time Features
-- [ ] 3.2.1 Typing Indicators
-  - [ ] Provider Status Display
-  - [ ] Typing Animation
-  - [ ] Stream Progress
-- [ ] 3.2.2 Live Updates
-  - [ ] Message Status Updates
-  - [ ] Real-time Error Handling
-  - [ ] Connection Status
-
-## 4.0 Conversation Management 💬
-### 4.1 Data Structure
-- [ ] 4.1.1 Conversation Schema
-  - [ ] Message Format
-  - [ ] Metadata Structure
-  - [ ] Index Design
-- [ ] 4.1.2 Storage Layer
-  - [ ] Database Setup
-  - [ ] Cache Implementation
-  - [ ] Data Migration Plan
-
-### 4.2 Conversation Features
-- [ ] 4.2.1 History Management
-  - [ ] Conversation Loading
-  - [ ] Pagination System
-  - [ ] Search Functionality
-- [ ] 4.2.2 Context Management
-  - [ ] Context Window Handling
-  - [ ] Memory Management
-  - [ ] Context Pruning
-
-## 5.0 User Interface 🎨
-### 5.1 Chat Interface
-- [ ] 5.1.1 Message Components
-  - [ ] Message Bubbles
-  - [ ] Code Blocks
-  - [ ] Media Embeds
-- [ ] 5.1.2 Input System
-  - [ ] Rich Text Editor
-  - [ ] File Upload
-  - [ ] Command System
-
-### 5.2 Provider Interface
-- [ ] 5.2.1 Provider Selection
-  - [ ] Provider Dropdown
-  - [ ] Model Selection
-  - [ ] Parameter Controls
-- [ ] 5.2.2 Status Display
-  - [ ] Provider Status
-  - [ ] Rate Limit Display
-  - [ ] Error Feedback
-
-## 6.0 Performance & Security 🔒
-### 6.1 Performance
-- [ ] 6.1.1 Optimization
-  - [ ] Response Caching
-  - [ ] Load Balancing
-  - [ ] Resource Management
-- [ ] 6.1.2 Monitoring
-  - [ ] Performance Metrics
-  - [ ] Usage Analytics
-  - [ ] Error Tracking
-
-### 6.2 Security
-- [ ] 6.2.1 Input/Output Security
-  - [ ] Input Sanitization
-  - [ ] Content Filtering
-  - [ ] XSS Prevention
-- [ ] 6.2.2 API Security
-  - [ ] Rate Limiting
-  - [ ] Key Rotation
-  - [ ] Access Control
-
-## Current Sprint (1.0) Focus 🎯
-1. Complete Provider Integration
-   - [x] Core Provider Setup (2.1.1, 2.1.2)
-   - [ ] Provider Management (2.2.1)
-   - [ ] Basic Rate Limiting (2.2.2)
-
-2. Implement Streaming
-   - [ ] SSE Infrastructure (3.1.1)
-   - [ ] Basic Client Integration (3.1.2)
-   - [ ] Simple Typing Indicators (3.2.1)
-
-## Educational Components 📚
-Each feature includes:
-1. Architecture Documentation
-2. Code Walkthroughs
-3. Best Practices Guide
-4. Performance Considerations
-5. Security Implications
-6. Testing Strategies
-
-## Progress Tracking 📊
-- ✅ Complete
-- 🚧 In Progress
-- ⏳ Planned
-- ❌ Blocked
-
-## Assignments 👥
-- Core Infrastructure: Senior Engineers
-- Provider Integration: Backend Team
-- UI/UX: Frontend Team
-- Performance: DevOps Team
-- Security: Security Team
-
-## Time Estimates ⏱
-- Small Tasks: 8-16 hours
-- Medium Tasks: 16-40 hours
-- Large Tasks: 40-80 hours
-
-## Dependencies 🔄
-1. Provider Integration → Streaming
-2. Streaming → Real-time Features
-3. Data Structure → Conversation Features
-4. Core Types → All Features
-## [2025-01-11 08:51] Project Setup and Testing Implementation
-- Created comprehensive test setup with Jest and React Testing Library
-- Implemented initial test cases
-- Set up Vercel deployment configuration
-- Created backup of existing project
-- Next Steps:
-  1. Implement additional test coverage
-  2. Set up CI/CD pipeline
-  3. Configure automated deployments
-
-## [2025-01-11 11:15] Testing Strategy Analysis
-- Evaluated Playwright vs Storybook for next implementation
-- Decision: Implement Playwright first, Storybook second
-- Rationale:
-  1. Critical path coverage needed for core functionality
-  2. Multiple external service integrations require E2E testing
-  3. Foundation project needs reliability for future scaling
-  4. Complements existing Vitest unit tests
-- Implementation Plan:
-  1. Set up Playwright with critical user flows
-     - Chat completion flow
-     - File upload and processing
-     - Provider switching and configuration
-  2. Add visual regression testing
-  3. Implement CI/CD integration
-  4. Add Storybook later for:
-     - Component documentation
-     - Visual testing
-     - Design system foundation
-
-### Current Status
-- ✅ Security headers implemented
-- ✅ Rate limiting added
-- ✅ Performance monitoring set up
-- ✅ Bundle analysis configured
-- 🚧 E2E testing (Next Priority)
-- ⏳ Component documentation
-- ⏳ Visual testing
-
-## [2025-01-11 11:30] E2E Testing Implementation
-- Set up Playwright infrastructure
-  1. Installed Playwright and browsers
-  2. Created comprehensive configuration
-  3. Added test fixtures and utilities
-  4. Implemented first test suite
-
-- Implemented Core Test Cases:
-  1. Chat Interface Loading
-  2. Message Sending & Response
-  3. Provider Switching
-  4. File Upload Handling
-  5. Chat History Persistence
-
-- Added Developer Experience:
-  1. Debug mode with UI
-  2. Visual test reports
-  3. Reusable test utilities
-  4. Cross-browser testing
-
-### Next Steps
-1. Add visual regression tests
-2. Implement API mocking for faster tests
-3. Add more edge cases and error scenarios
-4. Set up CI/CD integration
-
-### Current Status
-- ✅ E2E Test Infrastructure
-- ✅ Core User Flow Tests
-- 🚧 Visual Regression Tests
-- ⏳ CI/CD Integration
-- ⏳ API Mocking
-
-## [2025-01-11 11:45] Testing Implementation Plan
-### Phase 1: Test Infrastructure Stabilization 🛠️
-1. Fix Test Setup
-   - Resolve Vitest configuration issues
-   - Update test utilities
-   - Add proper type definitions
-   - Configure test environment properly
-
-2. Visual Regression Testing
-   - Install @playwright/test visual comparisons
-   - Set up baseline screenshots
-   - Configure visual test thresholds
-   - Add visual test cases for:
-     * Chat interface components
-     * Provider switching UI
-     * File upload states
-     * Loading states
-     * Error states
-
-3. API Mocking Setup
-   - Implement MSW (Mock Service Worker) for API mocking
-   - Create mock handlers for:
-     * OpenAI responses
-     * Anthropic responses
-     * Google AI responses
-     * File upload endpoints
-   - Add mock data fixtures
-   - Configure network interception
-
-4. CI/CD Pipeline Enhancement
-   - Update GitHub Actions workflow
-   - Configure test matrix for:
-     * Multiple Node.js versions
-     * Different operating systems
-     * Browser combinations
-   - Set up test artifacts storage
-   - Configure test reporting
-   - Add performance budgets
-   - Set up deployment gates
-
-### Current Focus: Test Infrastructure Stabilization
-1. Immediate Tasks:
-   - ⏳ Fix Vitest setup issues
-   - ⏳ Update test utilities
-   - ⏳ Add proper type definitions
-   - ⏳ Configure test environment
-
-2. Success Metrics:
-   - All tests running without setup errors
-   - Clear test output and reporting
-   - Proper type checking in test files
-   - Test coverage reporting working
-
-3. Dependencies:
-   - Vitest configuration
-   - Testing library setup
-   - TypeScript configuration
-   - Environment variables
-
-4. Timeline:
-   - Test Setup Fix: 2 hours
-   - Visual Testing Setup: 4 hours
-   - API Mocking: 3 hours
-   - CI/CD Enhancement: 4 hours
-
-### Documentation Requirements
-1. Test Setup:
-   - Environment configuration
-   - Test utilities usage
-   - Common patterns and practices
-   - Troubleshooting guide
-
-2. Visual Testing:
-   - Screenshot comparison workflow
-   - Updating baselines
-   - Handling dynamic content
-   - Review process
-
-3. API Mocking:
-   - Mock data management
-   - Request interception patterns
-   - Response customization
-   - Error simulation
-
-4. CI/CD:
-   - Pipeline configuration
-   - Environment secrets
-   - Deployment strategy
-   - Monitoring and alerts
-
-## [2025-01-11 11:45] Test Setup Completion
-- Fixed Test Infrastructure ✅
-  1. Resolved JSDOM compatibility issues
-  2. Added proper mocks for browser APIs
-  3. Fixed Radix UI testing issues
-  4. Updated test utilities
-
-- Current Test Coverage:
-  1. Unit Tests
-     * Select Component
-     * Chat Interface
-     * Basic Functionality
-  2. Integration Tests
-     * Component Interactions
-     * User Events
-     * State Management
-
-- Next Steps:
-  1. Visual Regression Testing
-     * Set up Playwright visual comparisons
-     * Create baseline screenshots
-     * Configure test thresholds
-  2. API Mocking
-     * Implement MSW
-     * Create mock handlers
-     * Set up test data
-  3. CI/CD Integration
-     * Configure GitHub Actions
-     * Set up test matrix
-     * Add performance budgets
-
-### Success Metrics Update
-- ✅ All tests running without setup errors
-- ✅ Clear test output and reporting
-- ✅ Proper type checking in test files
-- ✅ Test coverage reporting working
-- 🚧 Visual regression tests
-- ⏳ API mocking
-- ⏳ CI/CD integration
-
-## [2025-01-11 12:00] Visual Regression Testing Implementation
-- Set up Visual Testing Infrastructure ✅
-  1. Configured Playwright for visual comparisons
-  2. Added baseline screenshot generation
-  3. Implemented test cases for:
-     * Full chat window appearance
-     * Provider dropdown UI
-     * Chat input area
-     * Responsive layouts (mobile, tablet, desktop)
-  4. Added masking for dynamic elements (timestamps)
-
-- Current Visual Test Coverage:
-  1. Component Tests
-     * Chat window layout
-     * Provider dropdown
-     * Input form
-  2. Responsive Tests
-     * Mobile viewport (375x667)
-     * Tablet viewport (768x1024)
-     * Desktop viewport (1440x900)
-
-- Next Steps:
-  1. API Mocking Setup
-     * Implement MSW for API mocking
-     * Create mock handlers for providers
-     * Set up test data fixtures
-  2. CI/CD Integration
-     * Configure GitHub Actions
-     * Set up cross-browser testing
-     * Add visual test reporting
-
-### Success Metrics Update
-- ✅ Visual regression config complete
-- ✅ Baseline screenshots generated
-- ✅ Component tests implemented
-- ✅ Responsive tests added
-- 🚧 API mocking
-- ⏳ CI/CD integration
-
-## [2025-01-11 12:15] API Mocking Implementation
-- Set up MSW Infrastructure ✅
-  1. Installed MSW and Node adapter
-  2. Created mock handlers for:
-     * OpenAI API
-     * Anthropic API
-     * Google AI API
-     * File upload endpoint
-  3. Implemented test server setup
-  4. Added browser mocks for DOM APIs
-
-- Current Test Coverage:
-  1. API Tests
-     * Provider response mocking
-     * Custom response overrides
-     * Error simulation
-  2. Browser API Mocks
-     * ScrollIntoView
-     * Pointer capture methods
-     * Event handling
-
-- Next Steps:
-  1. Add more provider-specific test cases
-  2. Implement error scenarios
-  3. Add streaming response mocks
-  4. Set up network condition simulation
-
-### Success Metrics Update
-- ✅ MSW configuration complete
-- ✅ Mock handlers implemented
-- ✅ Browser API mocks working
-- 🚧 Provider-specific tests
-- ⏳ Error scenario coverage
-- ⏳ Streaming response mocks
+- Test coverage > 80%
+- Zero TypeScript any types
+- All errors properly handled and logged
+- Lighthouse score > 90
+- Security audit passing
